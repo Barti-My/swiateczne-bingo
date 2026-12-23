@@ -4,13 +4,11 @@ extension Color {
     init(hex: UInt32) {
         self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
     }
-    static let swierk = Color(hex: 0x12382F)
     static let papier = Color(hex: 0xF6EFDF)
-    static let kratka = Color(hex: 0xE9DEC6)
     static let atrament = Color(hex: 0x23302B)
-    static let zurawina = Color(hex: 0xB3262E)
-    static let zloto = Color(hex: 0xE3B04B)
-    static let mgla = Color(hex: 0xB3C9BD)
+    static let malina = Color(hex: 0xE11D48)
+    static let zloto = Color(hex: 0xFFC93C)
+    static let mgla = Color(hex: 0xFFD9D2)
 }
 
 private let wszystkieLinie = [
@@ -21,7 +19,11 @@ private func wLinii(_ pola: [Pole]) -> Set<Int> {
     Set(wszystkieLinie.filter { $0.allSatisfy { pola[$0].done } }.flatMap { $0 })
 }
 
-/// Zgłoszone pole ma czerwoną ramkę, potwierdzone jest czerwone, a w ukończonej linii złote.
+private let barwyPol: [Color] = [
+    0x0B7A43, 0x1D5FC4, 0xC2186B, 0xC2410C, 0x7A35B8, 0x00747C, 0xC2186B, 0x0B7A43, 0x1D5FC4,
+].map { Color(hex: $0) }
+
+/// Pola są kolorowymi prezentami. Zgłoszone się trzęsą, zaliczone są złote, a w ukończonej linii błyszczą.
 struct Plansza: View {
     let pola: [Pole]
     let zacheta: Bool
@@ -30,52 +32,113 @@ struct Plansza: View {
 
     var body: some View {
         let zlote = wLinii(pola)
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             ForEach(0..<3, id: \.self) { r in
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { k in
-                        kratka(r * 3 + k, zlota: zlote.contains(r * 3 + k))
+                        let i = r * 3 + k
+                        Kratka(i: i, p: pola[i], wLinii: zlote.contains(i), zacheta: zacheta, potrzebaGlosow: potrzebaGlosow, klik: klik)
+                            .wskok(i)
                     }
                 }
             }
         }
         .padding(8)
-        .background(Color.papier, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.papier, in: RoundedRectangle(cornerRadius: 16))
+        .padding(11)
+        .background { LaskaCukrowa().clipShape(RoundedRectangle(cornerRadius: 24)) }
     }
+}
 
-    private func kratka(_ i: Int, zlota: Bool) -> some View {
-        let p = pola[i]
-        let czeka = p.claimedAt != nil
-        let ksztalt = RoundedRectangle(cornerRadius: 6)
-        return Button { klik?(i) } label: {
-            ksztalt
-                .fill(zlota ? Color.zloto : p.done ? .zurawina : .kratka)
-                .aspectRatio(0.92, contentMode: .fit)
-                .overlay {
-                    VStack(spacing: 2) {
-                        Text(p.text.isEmpty ? (zacheta ? "Wpisz" : "Puste") : p.text)
-                            .font(.callout.weight(p.text.isEmpty ? .regular : .medium))
-                            .foregroundColor(p.text.isEmpty ? Color(hex: 0x6B6552) : p.done && !zlota ? .white : .atrament)
-                            .multilineTextAlignment(.center)
-                            .minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        if czeka {
-                            Text("Głosy: \(p.votes) z \(potrzebaGlosow)")
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(.zurawina)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                    }
-                    .padding(7)
-                }
-                .overlay { if czeka { ksztalt.strokeBorder(Color.zurawina, lineWidth: 3) } }
+private struct Kratka: View {
+    let i: Int
+    let p: Pole
+    let wLinii: Bool
+    let zacheta: Bool
+    let potrzebaGlosow: Int
+    let klik: ((Int) -> Void)?
+    @State private var podskok = 1.0
+
+    private var czeka: Bool { p.claimedAt != nil }
+
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            klik?(i)
+        } label: {
+            Zegar { t in prezent(t) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Ugiecie())
+        .scaleEffect(podskok)
+        .rotationEffect(.degrees((1 - podskok) * 25))
+        .onChange(of: p.done) { zaliczone in
+            guard zaliczone else { return }
+            podskok = 0.4
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.3)) { podskok = 1 }
+        }
         .allowsHitTesting(klik != nil)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityIdentifier("pole\(i)")
+        .accessibilityLabel(p.text.isEmpty ? (zacheta ? "Wpisz" : "Puste") : p.text)
         .accessibilityValue(p.done ? "Odhaczone" : czeka ? "Czeka na potwierdzenie, głosy: \(p.votes) z \(potrzebaGlosow)" : "")
+    }
+
+    private func prezent(_ t: Double) -> some View {
+        let n = Double(i)
+        let oddech = p.text.isEmpty && zacheta ? 1 + 0.035 * sin(t * 3.5 + n * 0.8) : wLinii ? 1 + 0.025 * sin(t * 4 - n * 0.7) : 1
+        let ksztalt = RoundedRectangle(cornerRadius: 14)
+        return ksztalt
+            .fill(p.done ? Color.zloto : barwyPol[i])
+            .aspectRatio(0.92, contentMode: .fit)
+            .overlay {
+                GeometryReader { g in
+                    let s = g.size
+                    if !p.done {
+                        // Wstążka prezentu.
+                        Rectangle().fill(.white.opacity(0.13)).frame(width: s.width * 0.16).position(x: s.width / 2, y: s.height / 2)
+                        Rectangle().fill(.white.opacity(0.13)).frame(height: s.width * 0.16).position(x: s.width / 2, y: s.height / 2)
+                    }
+                    if wLinii {
+                        let faza = t * 0.55 - n * 0.12
+                        LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: s.width * 0.45, height: s.height * 1.6)
+                            .rotationEffect(.degrees(20))
+                            .position(x: ((faza - faza.rounded(.down)) * 2.6 - 0.8) * s.width, y: s.height / 2)
+                    }
+                }
+            }
+            .overlay { tresc(t).padding(8) }
+            .clipShape(ksztalt)
+            .overlay {
+                if czeka {
+                    ksztalt.strokeBorder(Color.zloto.opacity(0.75 + 0.25 * sin(t * 7)), lineWidth: 4)
+                } else if wLinii {
+                    ksztalt.strokeBorder(Color.malina, lineWidth: 3)
+                }
+            }
+            .scaleEffect(oddech)
+            .rotationEffect(.degrees(czeka ? 2.6 * sin(t * 11 + n) : 0))
+    }
+
+    private func tresc(_ t: Double) -> some View {
+        VStack(spacing: 2) {
+            if p.done {
+                Gwiazda().fill(Color.malina).frame(width: 18, height: 18).rotationEffect(.degrees(12 * sin(t * 3 + Double(i))))
+            }
+            Text(p.text.isEmpty ? (zacheta ? "Wpisz" : "Puste") : p.text)
+                .font(.system(.callout, design: .rounded).weight(.bold))
+                .foregroundColor(p.done ? .atrament : .white)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if czeka {
+                Text("Głosy: \(p.votes) z \(potrzebaGlosow)")
+                    .font(.caption.weight(.heavy))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
     }
 }
 
@@ -101,23 +164,7 @@ struct MiniPlansza: View {
 
     private func kolor(_ i: Int, _ zlote: Set<Int>) -> Color {
         if let wpisane { return i < wpisane ? .papier : .papier.opacity(0.22) }
-        return zlote.contains(i) ? .zloto : pola[i].done ? Color(hex: 0xE0525A) : .papier.opacity(0.22)
-    }
-}
-
-struct DuzyPrzycisk: ButtonStyle {
-    var glowny = false
-    @Environment(\.isEnabled) private var aktywny
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.semibold))
-            .foregroundColor(aktywny ? (glowny ? .white : .papier) : .mgla)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(glowny ? (aktywny ? Color.zurawina : .papier.opacity(0.14)) : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .overlay { if !glowny { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.mgla) } }
-            .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.7 : 1)
+        return zlote.contains(i) ? .zloto : pola[i].done ? Color(hex: 0xFF8A3D) : .papier.opacity(0.22)
     }
 }
 

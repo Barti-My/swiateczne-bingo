@@ -2,6 +2,9 @@ name: Testy
 on:
   push:
   pull_request:
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -13,20 +16,35 @@ jobs:
         working-directory: serwer
   iphone:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Kompilacja na iPhone'a
         run: |
-          xcodebuild -version
           xcodebuild build -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
-            -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet
+  symulator:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilacja i start symulatora
+        run: |
+          ID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          (xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID") > /tmp/start.log 2>&1 &
+          xcodebuild build-for-testing -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
+            -destination "id=$ID" -derivedDataPath /tmp/dd -quiet
+          wait
       - name: Cała gra w symulatorze
+        timeout-minutes: 12
         run: |
           (tail -f /dev/null | node serwer/serwer.js > /tmp/serwer.log 2>&1) &
-          ID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
-          xcodebuild test -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
-            -destination "id=$ID" -derivedDataPath /tmp/dd -quiet
+          mkdir -p /tmp/zrzuty
+          (until [ -f /tmp/nagrywaj ]; do sleep 0.3; done
+           for i in $(seq -w 1 14); do xcrun simctl io "$ID" screenshot "/tmp/zrzuty/film-$i.png"; sleep 0.4; done) >/dev/null 2>&1 &
+          xcodebuild test-without-building -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
+            -destination "id=$ID" -derivedDataPath /tmp/dd -parallel-testing-enabled NO
       - uses: actions/upload-artifact@v4
         if: always()
         with:

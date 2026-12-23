@@ -36,7 +36,7 @@ final class RozgrywkaUITests: XCTestCase {
 
     func testCalaGra() throws {
         continueAfterFailure = false
-        app.launchArguments = ["-adres", "127.0.0.1:8765"]
+        app.launchArguments = ["-adres", "127.0.0.1:8765", "-spokoj", "YES"]
         app.launch()
 
         let imie = app.textFields["Twoje imię"]
@@ -101,6 +101,17 @@ final class RozgrywkaUITests: XCTestCase {
         }
         czekaj(app.staticTexts["Wygrywasz!"])
         try zrzut("6-koniec")
+
+        // Ta sama plansza z włączonymi animacjami; klatki w tym czasie zapisuje skrypt na GitHubie.
+        app.terminate()
+        FileManager.default.createFile(atPath: "/tmp/nagrywaj", contents: nil)
+        app.launchArguments = ["-adres", "127.0.0.1:8765"]
+        app.launch()
+        czekaj(app.staticTexts["Wygrywasz!"])
+        app.terminate()
+        app.launchArguments.append(contentsOf: ["-spokoj", "YES"])
+        app.launch()
+        czekaj(app.buttons["Nowa gra"])
         app.buttons["Nowa gra"].tap()
         app.alerts.buttons["Zacznij nową"].tap()
         czekaj(app.staticTexts["Wpisz swoje typy"])

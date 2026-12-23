@@ -1,6 +1,24 @@
 package pl.bingo.swiateczne
 
 import android.app.DatePickerDialog
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlin.math.floor
+import kotlin.math.sin
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,12 +79,11 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-val Swierk = Color(0xFF12382F)
 val Papier = Color(0xFFF6EFDF)
 val Atrament = Color(0xFF23302B)
 val Zurawina = Color(0xFFB3262E)
-val Zloto = Color(0xFFE3B04B)
-val Mgla = Color(0xFFB3C9BD)
+val Zloto = Color(0xFFFFC93C)
+val Mgla = Color(0xFFFFD9D2)
 val Rog = RoundedCornerShape(8.dp)
 
 @Composable
@@ -85,54 +102,119 @@ private val LINIE = listOf(
 
 private fun wLinii(c: List<Pole>) = LINIE.filter { l -> l.all { c[it].done } }.flatten().toSet()
 
-/** Zgłoszone pole ma czerwoną ramkę, potwierdzone jest czerwone, a w ukończonej linii złote. */
+private val BarwyPol = listOf(
+    Color(0xFF0B7A43), Color(0xFF1D5FC4), Color(0xFFC2186B),
+    Color(0xFFC2410C), Color(0xFF7A35B8), Color(0xFF00747C),
+    Color(0xFFC2186B), Color(0xFF0B7A43), Color(0xFF1D5FC4),
+)
+
+/** Pola są kolorowymi prezentami. Zgłoszone się trzęsą, zaliczone są złote, a w ukończonej linii błyszczą. */
 @Composable
 fun Plansza(cells: List<Pole>, zacheta: Boolean = false, klik: ((Int) -> Unit)?) {
     val zlote = wLinii(cells)
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Papier).padding(8.dp),
-        Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).laskaCukrowa(LocalCzas.current).padding(11.dp)
+            .background(Papier, RoundedCornerShape(16.dp)).padding(8.dp),
+        Arrangement.spacedBy(8.dp),
     ) {
-        for (r in 0..2) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (k in 0..2) {
-                val i = r * 3 + k
-                val c = cells[i]
-                val tlo = when {
-                    i in zlote -> Zloto
-                    c.done -> Zurawina
-                    else -> Color(0xFFE9DEC6)
+        for (r in 0..2) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (k in 0..2) Kratka(r * 3 + k, cells[r * 3 + k], r * 3 + k in zlote, zacheta, klik, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Kratka(i: Int, c: Pole, wLinii: Boolean, zacheta: Boolean, klik: ((Int) -> Unit)?, modifier: Modifier) {
+    val czas = LocalCzas.current
+    val drgnij = LocalHapticFeedback.current
+    val dotyk = remember { MutableInteractionSource() }
+    val wcisniete by dotyk.collectIsPressedAsState()
+    val ugiecie by animateFloatAsState(if (wcisniete) .88f else 1f, spring(.35f, 700f), label = "ugiecie")
+    val podskok = remember { Animatable(1f) }
+    var bylo by remember { mutableStateOf(c.done) }
+    LaunchedEffect(c.done) {
+        if (c.done && !bylo) {
+            podskok.snapTo(.4f)
+            podskok.animateTo(1f, spring(.3f, 260f))
+        }
+        bylo = c.done
+    }
+    val pusty = c.text.isEmpty()
+    val czeka = c.zgloszono != null
+    val ksztalt = RoundedCornerShape(14.dp)
+    val tlo by animateColorAsState(if (c.done) Zloto else BarwyPol[i], tween(350), label = "tlo")
+    Box(
+        modifier.aspectRatio(.92f).wskok(i)
+            .graphicsLayer {
+                val t = czas.value
+                val oddech = when {
+                    pusty && zacheta -> 1 + .035f * sin(t * 3.5f + i * .8f)
+                    wLinii -> 1 + .025f * sin(t * 4f - i * .7f)
+                    else -> 1f
                 }
-                Box(
-                    Modifier.weight(1f).aspectRatio(.92f).clip(RoundedCornerShape(6.dp)).background(tlo)
-                        .then(if (c.zgloszono != null) Modifier.border(3.dp, Zurawina, RoundedCornerShape(6.dp)) else Modifier)
-                        .then(if (klik != null) Modifier.clickable { klik(i) } else Modifier)
-                        .semantics { if (c.done) stateDescription = "Odhaczone" else if (c.zgloszono != null) stateDescription = "Czeka na potwierdzenie" }
-                        .padding(7.dp),
-                    Alignment.Center,
-                ) {
-                    val pusty = c.text.isEmpty()
-                    if (c.zgloszono != null) Text(
-                        "Głosy: ${c.glosy} z 2", Modifier.align(Alignment.BottomCenter),
-                        color = Zurawina, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    BasicText(
-                        if (!pusty) c.text else if (zacheta) "Wpisz" else "Puste",
-                        Modifier.padding(bottom = if (c.zgloszono != null) 16.dp else 0.dp),
-                        style = TextStyle(
-                            color = when {
-                                pusty -> Color(0xFF6B6552)
-                                c.done && i !in zlote -> Color.White
-                                else -> Atrament
-                            },
-                            textAlign = TextAlign.Center,
-                            fontWeight = if (pusty) FontWeight.Normal else FontWeight.Medium,
-                        ),
-                        overflow = TextOverflow.Ellipsis,
-                        autoSize = TextAutoSize.StepBased(10.sp, 16.sp, 1.sp),
-                    )
+                scaleX = ugiecie * podskok.value * oddech
+                scaleY = scaleX
+                rotationZ = if (czeka) 2.6f * sin(t * 11f + i) else (1 - podskok.value) * 25f
+            }
+            .clip(ksztalt)
+            .drawBehind {
+                drawRect(tlo)
+                // Wstążka prezentu.
+                if (!c.done) {
+                    val w = size.width * .16f
+                    drawRect(Color.White.copy(alpha = .13f), Offset((size.width - w) / 2, 0f), Size(w, size.height))
+                    drawRect(Color.White.copy(alpha = .13f), Offset(0f, (size.height - w) / 2), Size(size.width, w))
+                }
+                if (wLinii) {
+                    val x = ((czas.value * .55f - i * .12f).let { it - floor(it) } * 2.6f - .8f) * size.width
+                    val pas = size.width * .45f
+                    drawRect(Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = .75f), Color.Transparent),
+                        Offset(x, 0f), Offset(x + pas, pas * .5f),
+                    ))
                 }
             }
+            .then(
+                when {
+                    czeka -> Modifier.drawWithContent {
+                        drawContent()
+                        drawRoundRect(
+                            Zloto.copy(alpha = .75f + .25f * sin(czas.value * 7f)),
+                            cornerRadius = CornerRadius(14.dp.toPx()), style = Stroke(8.dp.toPx()),
+                        )
+                    }
+                    wLinii -> Modifier.border(3.dp, Color(0xFFE11D48), ksztalt)
+                    else -> Modifier
+                },
+            )
+            .then(
+                if (klik != null) Modifier.clickable(dotyk, null) {
+                    drgnij.performHapticFeedback(HapticFeedbackType.LongPress)
+                    klik(i)
+                } else Modifier,
+            )
+            .semantics { if (c.done) stateDescription = "Odhaczone" else if (czeka) stateDescription = "Czeka na potwierdzenie" }
+            .padding(8.dp),
+        Alignment.Center,
+    ) {
+        if (czeka) Text(
+            "Głosy: ${c.glosy} z 2", Modifier.align(Alignment.BottomCenter),
+            color = Color.White, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold,
+        )
+        if (c.done) Canvas(Modifier.align(Alignment.TopCenter).size(18.dp)) {
+            rotate(12f * sin(czas.value * 3f + i)) { gwiazda(center, size.width / 2, Color(0xFFE11D48)) }
         }
+        BasicText(
+            if (!pusty) c.text else if (zacheta) "Wpisz" else "Puste",
+            Modifier.padding(top = if (c.done) 18.dp else 0.dp, bottom = if (czeka) 16.dp else 0.dp),
+            style = TextStyle(
+                color = if (c.done) Atrament else Color.White,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Bold,
+            ),
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(10.sp, 16.sp, 1.sp),
+        )
     }
 }
 
@@ -147,7 +229,7 @@ fun MiniPlansza(cells: List<Pole>, wpisane: Int?) {
             when {
                 wpisane != null -> if (i < wpisane) Papier else Papier.copy(alpha = .22f)
                 i in zlote -> Zloto
-                cells[i].done -> Color(0xFFE0525A)
+                cells[i].done -> Color(0xFFFF8A3D)
                 else -> Papier.copy(alpha = .22f)
             },
             Offset((i % 3) * (bok + odstep), (i / 3) * (bok + odstep)), Size(bok, bok),

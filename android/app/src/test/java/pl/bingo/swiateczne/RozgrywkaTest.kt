@@ -131,12 +131,14 @@ class RozgrywkaTest {
             if (i == 3) zrzut("5-gra")
             api("confirm", ola, "id" to ja, "index" to i)
             czekaj("zaliczone $i") { !widac("Głosy:") }
+            if (i == 2) { ui.mainClock.advanceTimeBy(500); zrzut("5a-linia") }
         }
         for (i in 0..3) zaliczMoje(i)
         ui.onNodeWithText("Potwierdź").performScrollTo().performClick()
         czekaj("zgłoszenie znika") { !widac("Sekret") }
         for (i in 4..8) zaliczMoje(i)
         czekajNa("Wygrywasz!")
+        ui.mainClock.advanceTimeBy(700)
         zrzut("6-koniec")
         ui.onNodeWithText("Nowa gra").performScrollTo().performClick()
         czekajNa("Zacząć nową grę?")

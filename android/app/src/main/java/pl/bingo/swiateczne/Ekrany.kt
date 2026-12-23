@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -17,16 +16,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -37,7 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,11 +44,15 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun Aplikacja(m: BingoModel) {
-    Box(Modifier.fillMaxSize().background(Swierk).safeDrawingPadding(), Alignment.TopCenter) {
+    CompositionLocalProvider(LocalCzas provides rememberCzas()) {
+    Box(Modifier.fillMaxSize().background(TloEkranu)) {
+        Snieg()
         Column(
-            Modifier.widthIn(max = 520.dp).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+            Modifier.align(Alignment.TopCenter).safeDrawingPadding().widthIn(max = 520.dp).fillMaxSize()
+                .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
+            Lampki()
+            Spacer(Modifier.height(8.dp))
             val gra = m.gra
             when {
                 m.token == null -> Dolaczanie(m)
@@ -58,12 +60,14 @@ fun Aplikacja(m: BingoModel) {
                 else -> Rozgrywka(m, gra)
             }
         }
+        Fajerwerki(m.gra)
+    }
     }
 }
 
 @Composable
 private fun Naglowek(tekst: String) =
-    Text(tekst, color = Papier, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp)
+    Text(tekst, color = Papier, fontWeight = FontWeight.Black, fontSize = 34.sp, lineHeight = 38.sp)
 
 @Composable
 private fun PoleTekstowe(wartosc: String, zmien: (String) -> Unit, etykieta: String) = OutlinedTextField(
@@ -88,8 +92,8 @@ private fun Dolaczanie(m: BingoModel) {
     var imie by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { m.szukaj() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Spacer(Modifier.height(24.dp))
-        Naglowek("Świąteczne bingo")
+        Spacer(Modifier.height(12.dp))
+        SkaczacyTytul("Świąteczne bingo")
         Text(
             "Wpisz dziewięć rzeczy, które Twoim zdaniem wydarzą się w święta. Odhaczaj je, gdy się spełnią.",
             color = Mgla, fontSize = 17.sp, lineHeight = 24.sp,
@@ -97,11 +101,10 @@ private fun Dolaczanie(m: BingoModel) {
         Spacer(Modifier.height(8.dp))
         PoleTekstowe(imie, { imie = it.take(16) }, "Twoje imię")
         AdresKomputera(m)
-        Button(
-            { m.dolacz(imie) }, Modifier.fillMaxWidth().height(52.dp), shape = Rog,
+        Przycisk(
+            "Dołącz do gry", { m.dolacz(imie) }, Modifier.fillMaxWidth(),
             enabled = imie.isNotBlank() && m.adres.isNotBlank() && !m.zajety,
-            colors = ButtonDefaults.buttonColors(disabledContainerColor = Papier.copy(alpha = .14f), disabledContentColor = Mgla),
-        ) { Text("Dołącz do gry", fontSize = 17.sp) }
+        )
     }
 }
 
@@ -144,7 +147,7 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
     val ja = gra.ja
 
     if (m.brakPolaczenia) {
-        Column(Modifier.fillMaxWidth().clip(Rog).background(Zurawina).padding(14.dp)) {
+        Column(Modifier.fillMaxWidth().clip(Rog).background(Color(0xFF3A0618)).padding(14.dp)) {
             Text("Brak połączenia z komputerem", color = Papier, fontWeight = FontWeight.SemiBold)
             Text("Próbuję połączyć się ponownie. Zmiany na razie się nie zapiszą.", color = Papier)
         }
@@ -246,7 +249,7 @@ private fun DoPotwierdzenia(m: BingoModel, gra: Gra) {
     if (lista.isEmpty()) return
     Spacer(Modifier.height(20.dp))
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Papier).padding(16.dp),
+        Modifier.wskok(0).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Papier).padding(16.dp),
         Arrangement.spacedBy(12.dp),
     ) {
         Text("Czy to się wydarzyło?", color = Atrament, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
@@ -256,7 +259,7 @@ private fun DoPotwierdzenia(m: BingoModel, gra: Gra) {
                     Text(c.text, color = Atrament, fontSize = 16.sp, lineHeight = 21.sp)
                     Text("${p.name}, ${c.glosy} z ${gra.votesNeeded} potwierdzeń", color = Atrament.copy(alpha = .75f), fontSize = 14.sp)
                 }
-                Button({ m.potwierdz(p.id, i) }, shape = Rog, enabled = !m.zajety) { Text("Potwierdź") }
+                Przycisk("Potwierdź", { m.potwierdz(p.id, i) }, enabled = !m.zajety)
             }
         }
     }
@@ -267,14 +270,12 @@ private fun Koniec(gra: Gra) {
     val w = gra.result!!
     val zwyciezcy = gra.players.filter { it.id in w.winners }
     val wygralem = gra.me in w.winners
-    Naglowek(
-        when {
-            zwyciezcy.isEmpty() -> "Nikt nie wygrał"
-            zwyciezcy.size > 1 -> "Remis"
-            wygralem -> "Wygrywasz!"
-            else -> "Wygrywa ${zwyciezcy[0].name}"
-        },
-    )
+    when {
+        zwyciezcy.isEmpty() -> Naglowek("Nikt nie wygrał")
+        zwyciezcy.size > 1 -> SkaczacyTytul("Remis")
+        wygralem -> SkaczacyTytul("Wygrywasz!")
+        else -> Naglowek("Wygrywa ${zwyciezcy[0].name}")
+    }
     val p = zwyciezcy.firstOrNull()
     Etap(
         when {
@@ -289,17 +290,14 @@ private fun Koniec(gra: Gra) {
 
 @Composable
 private fun PrzyciskiGospodarza(m: BingoModel, gra: Gra, otworz: (Okno) -> Unit) {
-    val obrys = ButtonDefaults.outlinedButtonColors(contentColor = Papier)
-    val mod = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+    val mod = Modifier.fillMaxWidth()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            gra.phase == "ended" -> Button({ otworz(Okno.Nowa) }, mod, !m.zajety, Rog) { Text("Nowa gra") }
-            gra.playUntil == null -> Button({ otworz(Okno.Godziny) }, mod, shape = Rog) { Text("Ustaw godziny") }
+            gra.phase == "ended" -> Przycisk("Nowa gra", { otworz(Okno.Nowa) }, mod, enabled = !m.zajety)
+            gra.playUntil == null -> Przycisk("Ustaw godziny", { otworz(Okno.Godziny) }, mod)
             else -> {
-                OutlinedButton({ otworz(Okno.Godziny) }, mod, shape = Rog, colors = obrys) {
-                    Text(if (gra.phase == "fill") "Zmień godziny" else "Zmień koniec gry")
-                }
-                if (gra.phase == "fill") OutlinedButton({ otworz(Okno.Start) }, mod, shape = Rog, colors = obrys) { Text("Zacznij od razu") }
+                Przycisk(if (gra.phase == "fill") "Zmień godziny" else "Zmień koniec gry", { otworz(Okno.Godziny) }, mod, glowny = false)
+                if (gra.phase == "fill") Przycisk("Zacznij od razu", { otworz(Okno.Start) }, mod)
             }
         }
     }

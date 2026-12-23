@@ -5,9 +5,10 @@ struct Aplikacja: View {
 
     var body: some View {
         ZStack {
-            Color.swierk.ignoresSafeArea()
+            Tlo()
             ScrollView {
-                Group {
+                VStack(alignment: .leading, spacing: 8) {
+                    Lampki()
                     if m.token == nil {
                         Dolaczanie()
                     } else if let gra = m.gra, let ja = gra.ja {
@@ -18,10 +19,11 @@ struct Aplikacja: View {
                 }
                 .frame(maxWidth: 520, alignment: .leading)
                 .padding(.horizontal, 20)
-                .padding(.vertical, 24)
+                .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            Fajerwerki()
         }
         .foregroundColor(.papier)
     }
@@ -31,7 +33,7 @@ private struct Naglowek: View {
     let tekst: String
     init(_ tekst: String) { self.tekst = tekst }
     var body: some View {
-        Text(tekst).font(.system(.largeTitle, design: .serif).bold()).accessibilityAddTraits(.isHeader)
+        Text(tekst).font(.system(.largeTitle, design: .rounded).weight(.black)).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -81,7 +83,7 @@ private struct Dolaczanie: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Naglowek("Świąteczne bingo").padding(.top, 24)
+            SkaczacyTytul("Świąteczne bingo").padding(.top, 12)
             Text("Wpisz dziewięć rzeczy, które Twoim zdaniem wydarzą się w święta. Odhaczaj je, gdy się spełnią.")
                 .foregroundColor(.mgla)
                 .padding(.bottom, 8)
@@ -102,7 +104,7 @@ private struct Laczenie: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Naglowek("Łączenie z grą").padding(.top, 24)
+            Naglowek("Łączenie z grą").padding(.top, 12)
             if m.brakPolaczenia {
                 Text("Nie widzę komputera z grą. Sprawdź, czy serwer jest włączony, a telefon jest w tej samej sieci Wi-Fi.")
                     .foregroundColor(.mgla)
@@ -148,7 +150,7 @@ private struct Rozgrywka: View {
                 .foregroundColor(.white)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.zurawina, in: RoundedRectangle(cornerRadius: 8))
+                .background(Color(hex: 0x3A0618), in: RoundedRectangle(cornerRadius: 8))
             }
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in naglowek }
             Plansza(pola: ja.cells, zacheta: gra.phase == .fill, potrzebaGlosow: gra.votesNeeded,
@@ -202,7 +204,7 @@ private struct Rozgrywka: View {
     @ViewBuilder private var naglowek: some View {
         let teksty = tekstyNaglowka
         VStack(alignment: .leading, spacing: 4) {
-            Naglowek(teksty.0)
+            if teksty.0 == "Wygrywasz!" || teksty.0 == "Remis" { SkaczacyTytul(teksty.0) } else { Naglowek(teksty.0) }
             Text(teksty.1)
             if let t = teksty.2 { Text(t).font(.subheadline).foregroundColor(.mgla) }
         }
@@ -272,11 +274,7 @@ private struct Rozgrywka: View {
                         }
                         Spacer(minLength: 0)
                         Button("Potwierdź") { m.potwierdz(z.gracz.id, z.index) }
-                            .font(.body.weight(.semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(Color.zurawina, in: RoundedRectangle(cornerRadius: 8))
+                            .buttonStyle(DuzyPrzycisk(glowny: true, szeroki: false))
                             .disabled(m.zajety)
                     }
                 }
@@ -284,7 +282,8 @@ private struct Rozgrywka: View {
             .foregroundColor(.atrament)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.papier, in: RoundedRectangle(cornerRadius: 12))
+            .background(Color.papier, in: RoundedRectangle(cornerRadius: 20))
+            .wskok(0)
         }
     }
 
@@ -299,7 +298,7 @@ private struct Rozgrywka: View {
             } else {
                 Button(gra.phase == .fill ? "Zmień godziny" : "Zmień koniec gry") { otworzGodziny() }.buttonStyle(DuzyPrzycisk())
                 if gra.phase == .fill {
-                    Button("Zacznij od razu") { pytanie = .start }.buttonStyle(DuzyPrzycisk())
+                    Button("Zacznij od razu") { pytanie = .start }.buttonStyle(DuzyPrzycisk(glowny: true))
                 }
             }
         }
