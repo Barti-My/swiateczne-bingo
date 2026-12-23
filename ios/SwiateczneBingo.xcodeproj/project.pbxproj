@@ -1,0 +1,49 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = { };
+	objectVersion = 56;
+	objects = {
+		B1A600000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiateczneBingoApp.swift; sourceTree = "<group>"; };
+		B1A600000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Siec.swift; sourceTree = "<group>"; };
+		B1A600000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BingoModel.swift; sourceTree = "<group>"; };
+		B1A600000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Elementy.swift; sourceTree = "<group>"; };
+		B1A600000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ekrany.swift; sourceTree = "<group>"; };
+		B1A600000000000000000006 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1A600000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1A600000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RozgrywkaUITests.swift; sourceTree = "<group>"; };
+		B1A600000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiateczneBingo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1A60000000000000000000A = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Testy.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1A60000000000000000000B = {isa = PBXGroup; children = (B1A600000000000000000001, B1A600000000000000000002, B1A600000000000000000003, B1A600000000000000000004, B1A600000000000000000005, B1A600000000000000000006, B1A600000000000000000007,); path = SwiateczneBingo; sourceTree = "<group>"; };
+		B1A60000000000000000000C = {isa = PBXGroup; children = (B1A600000000000000000008,); path = Testy; sourceTree = "<group>"; };
+		B1A60000000000000000000D = {isa = PBXGroup; children = (B1A600000000000000000009, B1A60000000000000000000A,); name = Products; sourceTree = "<group>"; };
+		B1A60000000000000000000E = {isa = PBXGroup; children = (B1A60000000000000000000B, B1A60000000000000000000C, B1A60000000000000000000D,); sourceTree = "<group>"; };
+		B1A600000000000000000010 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; }; };
+		B1A600000000000000000011 = {isa = XCBuildConfiguration; name = Release; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; GENERATE_INFOPLIST_FILE = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; }; };
+		B1A600000000000000000012 = {isa = XCConfigurationList; buildConfigurations = (B1A600000000000000000010, B1A600000000000000000011,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B1A600000000000000000013 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; INFOPLIST_FILE = SwiateczneBingo/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Świąteczne bingo"; INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aplikacja łączy się z komputerem, na którym działa gra."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = pl.bingo.swiateczne; PRODUCT_NAME = "$(TARGET_NAME)";  }; };
+		B1A600000000000000000014 = {isa = XCBuildConfiguration; name = Release; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; INFOPLIST_FILE = SwiateczneBingo/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Świąteczne bingo"; INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aplikacja łączy się z komputerem, na którym działa gra."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; PRODUCT_BUNDLE_IDENTIFIER = pl.bingo.swiateczne; PRODUCT_NAME = "$(TARGET_NAME)";  }; };
+		B1A600000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (B1A600000000000000000013, B1A600000000000000000014,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B1A600000000000000000016 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = pl.bingo.swiateczne.testy; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = SwiateczneBingo;  }; };
+		B1A600000000000000000017 = {isa = XCBuildConfiguration; name = Release; buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = pl.bingo.swiateczne.testy; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = SwiateczneBingo;  }; };
+		B1A600000000000000000018 = {isa = XCConfigurationList; buildConfigurations = (B1A600000000000000000016, B1A600000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B1A600000000000000000019 = {isa = PBXBuildFile; fileRef = B1A600000000000000000001; };
+		B1A60000000000000000001A = {isa = PBXBuildFile; fileRef = B1A600000000000000000002; };
+		B1A60000000000000000001B = {isa = PBXBuildFile; fileRef = B1A600000000000000000003; };
+		B1A60000000000000000001C = {isa = PBXBuildFile; fileRef = B1A600000000000000000004; };
+		B1A60000000000000000001D = {isa = PBXBuildFile; fileRef = B1A600000000000000000005; };
+		B1A60000000000000000001E = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B1A600000000000000000019, B1A60000000000000000001A, B1A60000000000000000001B, B1A60000000000000000001C, B1A60000000000000000001D,); runOnlyForDeploymentPostprocessing = 0; };
+		B1A60000000000000000001F = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1A600000000000000000020 = {isa = PBXBuildFile; fileRef = B1A600000000000000000006; };
+		B1A600000000000000000021 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B1A600000000000000000020,); runOnlyForDeploymentPostprocessing = 0; };
+		B1A600000000000000000022 = {isa = PBXNativeTarget; buildConfigurationList = B1A600000000000000000015; buildPhases = (B1A60000000000000000001E, B1A60000000000000000001F, B1A600000000000000000021,); buildRules = (); dependencies = (); name = SwiateczneBingo; productName = SwiateczneBingo; productReference = B1A600000000000000000009; productType = "com.apple.product-type.application"; };
+		B1A600000000000000000023 = {isa = PBXContainerItemProxy; containerPortal = B1A60000000000000000000F; proxyType = 1; remoteGlobalIDString = B1A600000000000000000022; remoteInfo = SwiateczneBingo; };
+		B1A600000000000000000024 = {isa = PBXTargetDependency; target = B1A600000000000000000022; targetProxy = B1A600000000000000000023; };
+		B1A600000000000000000025 = {isa = PBXBuildFile; fileRef = B1A600000000000000000008; };
+		B1A600000000000000000026 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B1A600000000000000000025,); runOnlyForDeploymentPostprocessing = 0; };
+		B1A600000000000000000027 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B1A600000000000000000028 = {isa = PBXNativeTarget; buildConfigurationList = B1A600000000000000000018; buildPhases = (B1A600000000000000000026, B1A600000000000000000027,); buildRules = (); dependencies = (B1A600000000000000000024,); name = Testy; productName = Testy; productReference = B1A60000000000000000000A; productType = "com.apple.product-type.bundle.ui-testing"; };
+		B1A60000000000000000000F = {isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = { B1A600000000000000000028 = { TestTargetID = B1A600000000000000000022; }; }; }; buildConfigurationList = B1A600000000000000000012; compatibilityVersion = "Xcode 14.0"; developmentRegion = pl; hasScannedForEncodings = 0; knownRegions = (pl, Base,); mainGroup = B1A60000000000000000000E; productRefGroup = B1A60000000000000000000D; projectDirPath = ""; projectRoot = ""; targets = (B1A600000000000000000022, B1A600000000000000000028,); };
+	};
+	rootObject = B1A60000000000000000000F;
+}

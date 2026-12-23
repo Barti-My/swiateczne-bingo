@@ -1,0 +1,34 @@
+name: Testy
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  serwer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test
+        working-directory: serwer
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilacja na iPhone'a
+        run: |
+          xcodebuild -version
+          xcodebuild build -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
+            -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Cała gra w symulatorze
+        run: |
+          (tail -f /dev/null | node serwer/serwer.js > /tmp/serwer.log 2>&1) &
+          ID=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project ios/SwiateczneBingo.xcodeproj -scheme SwiateczneBingo \
+            -destination "id=$ID" -derivedDataPath /tmp/dd -quiet
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zrzuty
+          path: /tmp/zrzuty

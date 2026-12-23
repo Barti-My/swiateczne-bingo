@@ -1,0 +1,8 @@
+<resources>
+    <color name="swierk">#12382F</color>
+    <style name="Bingo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/swierk</item>
+        <item name="android:colorAccent">#B3262E</item>
+        <item name="android:colorPrimary">#12382F</item>
+    </style>
+</resources>
