@@ -104,7 +104,16 @@ class RozgrywkaTest {
         )
         // Okno wpisu sprawdza OknoWpisuTest; tutaj wpisy trafiają na planszę przez serwer.
         val moj = ui.activity.getSharedPreferences("bingo", 0).getString("token", null)
-        typy.forEachIndexed { i, typ -> api("cell", moj, "index" to i, "text" to typ) }
+        czekajNa("Ola")
+        ui.mainClock.advanceTimeBy(1500)
+        zrzut("4a-pusta-plansza")
+        typy.forEachIndexed { i, typ ->
+            api("cell", moj, "index" to i, "text" to typ)
+            if (i == 3) {
+                czekajNa(typ)
+                zrzut("4b-w-trakcie")
+            }
+        }
         czekajNa(typy[8])
         czekajNa("Ola")
         ui.onNodeWithText("Ustaw godziny").performScrollTo().performClick()

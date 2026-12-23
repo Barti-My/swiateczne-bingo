@@ -2,6 +2,12 @@
 
 Bingo 3 × 3 na święta dla 3–4 osób w jednej sieci Wi‑Fi. Serwer działa na komputerze, a gra się na telefonach z Androidem i na iPhone'ach.
 
+<p>
+<img src="zrzuty/1-pusta-plansza.png" width="240" alt="Pusta plansza">
+<img src="zrzuty/3-w-trakcie.png" width="240" alt="Plansza w trakcie wypełniania">
+<img src="zrzuty/4-pelna-plansza.png" width="240" alt="Wypełniona plansza">
+</p>
+
 ## Zasady
 
 - Do ustalonej godziny każdy wpisuje na swoją planszę dziewięć rzeczy, które jego zdaniem się wydarzą.
@@ -32,7 +38,9 @@ Przy darmowym koncie Apple aplikacja działa 7 dni, potem trzeba ją zainstalowa
 
 ## Android
 
-Otwórz folder `android` w Android Studio albo uruchom w nim:
+Gotowa aplikacja to plik [swiateczne-bingo.apk](swiateczne-bingo.apk). Żeby zbudować ją samodzielnie:
+
+otwórz folder `android` w Android Studio albo uruchom w nim:
 
 ```
 ./gradlew :app:assembleRelease
