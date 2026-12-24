@@ -76,7 +76,7 @@ struct Lampki: View {
                     let x = s.width / 9 * (Double(i) + 0.5)
                     let y = zwis(x) + 9
                     let jasnosc = 0.5 + 0.5 * sin(t * 3.2 + Double(i) * 2.1)
-                    let kolko = { (r: Double, dx: Double, k: Color) in
+                    func kolko(_ r: Double, _ dx: Double, _ k: Color) {
                         c.fill(Path(ellipseIn: CGRect(x: x + dx - r, y: y + dx - r, width: 2 * r, height: 2 * r)), with: .color(k))
                     }
                     kolko(17, 0, barwy[i % 5].opacity(0.38 * jasnosc))
