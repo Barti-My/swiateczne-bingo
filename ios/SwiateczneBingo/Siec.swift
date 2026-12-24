@@ -7,7 +7,6 @@ struct Pole: Decodable {
     let done: Bool
     /// Czas zgłoszenia pola, które czeka na potwierdzenie przez innych.
     let claimedAt: Int64?
-    let votes: Int
     let voted: Bool
 }
 
@@ -38,7 +37,6 @@ struct Gra: Decodable {
     let host: String
     let maxPlayers: Int
     let minPlayers: Int
-    let votesNeeded: Int
     let players: [Gracz]
 
     var ja: Gracz? { players.first { $0.id == me } }

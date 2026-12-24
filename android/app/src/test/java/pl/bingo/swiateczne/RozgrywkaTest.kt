@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.IdlingPolicies
 import java.io.File
 import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -118,6 +120,10 @@ class RozgrywkaTest {
         czekajNa("Ola")
         ui.onNodeWithText("Ustaw godziny").performScrollTo().performClick()
         czekajNa("Godziny gry")
+        if (LocalDateTime.now().isBefore(LocalDate.now().withMonth(12).withDayOfMonth(24).atTime(16, 0))) {
+            assertEquals("koniec wpisywania", true, widac("16:00"))
+            assertEquals("koniec gry", true, widac("19:45"))
+        }
         zrzut("3-godziny", okno = true)
         klik("Zapisz")
         czekajNa("Zacznij od razu")
@@ -134,12 +140,10 @@ class RozgrywkaTest {
         val ja = api("mark", ola, "index" to 0, "done" to false).second.host
         fun zaliczMoje(i: Int) {
             ui.onNodeWithText(typy[i]).performScrollTo().performClick()
-            czekajNa("Głosy: 0 z 2")
-            api("confirm", ania, "id" to ja, "index" to i)
-            czekajNa("Głosy: 1 z 2")
+            czekajNa("Czeka")
             if (i == 3) zrzut("5-gra")
-            api("confirm", ola, "id" to ja, "index" to i)
-            czekaj("zaliczone $i") { !widac("Głosy:") }
+            api("confirm", ania, "id" to ja, "index" to i)
+            czekaj("zaliczone $i") { !widac("Czeka") }
             if (i == 2) { ui.mainClock.advanceTimeBy(500); zrzut("5a-linia") }
         }
         for (i in 0..3) zaliczMoje(i)

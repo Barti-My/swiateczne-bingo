@@ -11,10 +11,10 @@ Bingo 3 × 3 na święta dla 3–4 osób w jednej sieci Wi‑Fi. Serwer działa 
 ## Zasady
 
 - Do ustalonej godziny każdy wpisuje na swoją planszę dziewięć rzeczy, które jego zdaniem się wydarzą.
-- Gdy coś się wydarzy, gracz dotyka pola. Pole zalicza się, gdy potwierdzą to dwie inne osoby.
+- Gdy coś się wydarzy, gracz dotyka pola. Pole zalicza się, gdy potwierdzi to jedna inna osoba.
 - Wygrywa pierwsza pełna plansza. Jeśli do końca gry nikt jej nie ma, wygrywa największa liczba linii, a przy remisie liczba zaliczonych pól.
 - Cudze wpisy są ukryte. Widać tylko treść pola, które czeka na potwierdzenie.
-- Pierwsza osoba, która dołączy, jest gospodarzem i ustawia godziny.
+- Pierwsza osoba, która dołączy, jest gospodarzem i ustawia godziny. Aplikacja podpowiada Wigilię: wpisywanie do 16:00, gra od 16:00 do 19:45.
 
 ## Serwer
 

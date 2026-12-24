@@ -16,7 +16,7 @@ import org.json.JSONObject
 const val PORT = 8765
 
 /** [zgloszono] to czas zgłoszenia pola, które czeka na potwierdzenie przez innych. */
-data class Pole(val text: String, val done: Boolean, val zgloszono: Long?, val glosy: Int, val mojGlos: Boolean)
+data class Pole(val text: String, val done: Boolean, val zgloszono: Long?, val mojGlos: Boolean)
 
 data class Gracz(
     val id: String, val name: String, val filled: Int, val done: Int, val lines: Int, val cells: List<Pole>,
@@ -27,7 +27,7 @@ data class Wynik(val winners: List<String>, val full: Boolean)
 data class Gra(
     val rev: Long, val now: Long, val phase: String, val fillUntil: Long?, val playUntil: Long?,
     val result: Wynik?, val me: String, val host: String, val maxPlayers: Int, val minPlayers: Int,
-    val votesNeeded: Int, val players: List<Gracz>,
+    val players: List<Gracz>,
 ) {
     val ja get() = players.first { it.id == me }
     val gospodarz get() = players.first { it.id == host }
@@ -48,14 +48,14 @@ private fun gra(o: JSONObject) = Gra(
         Wynik(w.lista { w.getString(it) }, r.getString("reason") == "full")
     },
     me = o.getString("me"), host = o.getString("host"), maxPlayers = o.getInt("maxPlayers"),
-    minPlayers = o.getInt("minPlayers"), votesNeeded = o.getInt("votesNeeded"),
+    minPlayers = o.getInt("minPlayers"),
     players = o.getJSONArray("players").let { a ->
         a.lista { i ->
             val p = a.getJSONObject(i)
             val c = p.getJSONArray("cells")
             Gracz(
                 p.getString("id"), p.getString("name"), p.getInt("filled"), p.getInt("done"), p.getInt("lines"),
-                c.lista { j -> c.getJSONObject(j).let { Pole(it.getString("text"), it.getBoolean("done"), it.czas("claimedAt"), it.getInt("votes"), it.getBoolean("voted")) } },
+                c.lista { j -> c.getJSONObject(j).let { Pole(it.getString("text"), it.getBoolean("done"), it.czas("claimedAt"), it.getBoolean("voted")) } },
             )
         }
     },

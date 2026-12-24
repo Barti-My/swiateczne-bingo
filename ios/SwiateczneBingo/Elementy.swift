@@ -27,7 +27,6 @@ private let barwyPol: [Color] = [
 struct Plansza: View {
     let pola: [Pole]
     let zacheta: Bool
-    let potrzebaGlosow: Int
     let klik: ((Int) -> Void)?
 
     var body: some View {
@@ -37,7 +36,7 @@ struct Plansza: View {
                 HStack(spacing: 8) {
                     ForEach(0..<3, id: \.self) { k in
                         let i = r * 3 + k
-                        Kratka(i: i, p: pola[i], wLinii: zlote.contains(i), zacheta: zacheta, potrzebaGlosow: potrzebaGlosow, klik: klik)
+                        Kratka(i: i, p: pola[i], wLinii: zlote.contains(i), zacheta: zacheta, klik: klik)
                             .wskok(i)
                     }
                 }
@@ -55,7 +54,6 @@ private struct Kratka: View {
     let p: Pole
     let wLinii: Bool
     let zacheta: Bool
-    let potrzebaGlosow: Int
     let klik: ((Int) -> Void)?
     @State private var podskok = 1.0
 
@@ -80,7 +78,7 @@ private struct Kratka: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityIdentifier("pole\(i)")
         .accessibilityLabel(p.text.isEmpty ? (zacheta ? "Wpisz" : "Puste") : p.text)
-        .accessibilityValue(p.done ? "Odhaczone" : czeka ? "Czeka na potwierdzenie, głosy: \(p.votes) z \(potrzebaGlosow)" : "")
+        .accessibilityValue(p.done ? "Odhaczone" : czeka ? "Czeka na potwierdzenie" : "")
     }
 
     private func prezent(_ t: Double) -> some View {
@@ -132,7 +130,7 @@ private struct Kratka: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if czeka {
-                Text("Głosy: \(p.votes) z \(potrzebaGlosow)")
+                Text("Czeka")
                     .font(.caption.weight(.heavy))
                     .foregroundColor(.white)
                     .lineLimit(1)

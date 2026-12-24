@@ -3,8 +3,8 @@
 const crypto = require('node:crypto');
 
 const MAX_GRACZY = 4;
-const POTWIERDZENIA = 2; // tyle innych osób musi potwierdzić zgłoszone pole
-const MIN_GRACZY = POTWIERDZENIA + 1;
+const POTWIERDZENIA = 1; // tyle innych osób musi potwierdzić zgłoszone pole
+const MIN_GRACZY = 3;
 const POL = 9;
 const MAX_TEKST = 60;
 const MAX_IMIE = 16;
@@ -37,7 +37,7 @@ function aktualizuj(gra, now) {
   let zmiana = false;
   if (gra.phase === 'fill' && gra.fillUntil !== null && now >= gra.fillUntil) {
     if (gra.players.length < MIN_GRACZY) {
-      // Nie miałby kto potwierdzać, więc czekamy na graczy i nowe godziny.
+      // Za mało osób do gry, więc czekamy na graczy i nowe godziny.
       gra.fillUntil = null;
       gra.playUntil = null;
     } else {
@@ -162,7 +162,7 @@ const akcje = {
     const i = gra.players.findIndex((p) => p.id === id);
     if (i < 0) throw new BladGry('Nie ma takiego gracza.');
     if (gra.phase === 'play' && gra.players.length <= MIN_GRACZY) {
-      throw new BladGry('Zostałoby za mało osób do potwierdzania.', 409);
+      throw new BladGry('Zostałoby za mało osób do gry.', 409);
     }
     gra.players.splice(i, 1);
     // Głos usuniętego gracza przestaje się liczyć przy polach, które jeszcze czekają.

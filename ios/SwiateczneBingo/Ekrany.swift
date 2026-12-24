@@ -153,7 +153,7 @@ private struct Rozgrywka: View {
                 .background(Color(hex: 0x3A0618), in: RoundedRectangle(cornerRadius: 8))
             }
             TimelineView(.periodic(from: .now, by: 0.5)) { _ in naglowek }
-            Plansza(pola: ja.cells, zacheta: gra.phase == .fill, potrzebaGlosow: gra.votesNeeded,
+            Plansza(pola: ja.cells, zacheta: gra.phase == .fill,
                     klik: gra.phase == .ended ? nil : { dotknij($0) })
             if gra.phase == .play { doPotwierdzenia }
             if gra.jestemGospodarzem { przyciskiGospodarza }
@@ -226,7 +226,7 @@ private struct Rozgrywka: View {
         case .play:
             let koniec = gra.playUntil ?? 0
             return ("Gra trwa", "Koniec \(godzina(koniec)), zostało \(zostalo(koniec - m.teraz))",
-                    "Dotknij pola, gdy coś się wydarzy. Potwierdzić muszą to dwie osoby.")
+                    "Dotknij pola, gdy coś się wydarzy. Potwierdzić musi to jedna osoba.")
         case .ended:
             let zwyciezcy = gra.players.filter { gra.result?.winners.contains($0.id) == true }
             let kto = gra.jestemGospodarzem ? nil : "Nową grę może zacząć \(gra.gospodarz)."
@@ -269,7 +269,7 @@ private struct Rozgrywka: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(z.pole.text)
-                            Text("\(z.gracz.name), \(z.pole.votes) z \(gra.votesNeeded) potwierdzeń")
+                            Text(z.gracz.name)
                                 .font(.footnote).opacity(0.75)
                         }
                         Spacer(minLength: 0)
@@ -363,7 +363,7 @@ private struct Rozgrywka: View {
     private func opisPytania(_ p: Pytanie) -> String {
         switch p {
         case .cofnij(let i):
-            return "\(ja.cells[i].text)\n\nJeśli zgłosisz to ponownie, dwie osoby znów będą musiały potwierdzić."
+            return "\(ja.cells[i].text)\n\nJeśli zgłosisz to ponownie, ktoś znów będzie musiał potwierdzić."
         case .start: return "Nikt nie będzie już mógł nic wpisać. Pustych pól nie da się odhaczyć."
         case .nowa: return "Gracze zostaną, ale wszystkie plansze i wyniki znikną."
         case .gracz(let g):
@@ -454,13 +454,14 @@ private struct ArkuszGodzin: View {
         _koniec = State(initialValue: gra.playUntil.map(Date.init(ms:)) ?? d.1)
     }
 
-    /// Domyślnie Wigilia: wpisywanie do 17:00, koniec o 22:00.
+    /// Domyślnie Wigilia: wpisywanie do 16:00, koniec o 19:45.
     private static func domyslne(_ teraz: Date) -> (Date, Date) {
         let k = Calendar.current
-        var c = DateComponents(year: k.component(.year, from: teraz), month: 12, day: 24, hour: 17)
+        var c = DateComponents(year: k.component(.year, from: teraz), month: 12, day: 24, hour: 16)
         if let wpisy = k.date(from: c), teraz < wpisy {
-            c.hour = 22
-            return (wpisy, k.date(from: c) ?? wpisy.addingTimeInterval(5 * 3600))
+            c.hour = 19
+            c.minute = 45
+            return (wpisy, k.date(from: c) ?? wpisy.addingTimeInterval(3.75 * 3600))
         }
         let pelna = k.dateInterval(of: .hour, for: teraz)?.start ?? teraz
         return (pelna.addingTimeInterval(2 * 3600), pelna.addingTimeInterval(6 * 3600))

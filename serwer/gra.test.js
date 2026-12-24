@@ -13,10 +13,10 @@ function przygotuj(n = 3) {
 const zglos = (g, t, index, now = 150) => wykonaj(g, 'mark', t, { index, done: true }, now);
 const potwierdz = (g, kto, czyje, index, now = 150) =>
   wykonaj(g, 'confirm', kto, { id: g.players.find((p) => p.token === czyje).id, index }, now);
-// Zgłoszenie i potwierdzenie przez dwie pozostałe osoby.
+// Zgłoszenie i potwierdzenie przez jedną inną osobę.
 const odhacz = (g, t, pola, now = 150) => pola.forEach((index) => {
   zglos(g, t, index, now);
-  g.players.filter((p) => p.token !== t).slice(0, 2).forEach((p) => potwierdz(g, p.token, t, index, now));
+  potwierdz(g, g.players.find((p) => p.token !== t).token, t, index, now);
 });
 
 test('najwyżej 4 graczy i bez powtórzonych imion', () => {
@@ -44,7 +44,6 @@ test('cudzy wpis widać tylko, gdy czeka na potwierdzenie', () => {
   zglos(g, t[1], 0);
   assert.equal(tekst(), 'w0');
   potwierdz(g, t[0], t[1], 0);
-  potwierdz(g, t[2], t[1], 0);
   assert.equal(tekst(), '');
   zglos(g, t[1], 1);
   aktualizuj(g, 200);
@@ -52,29 +51,27 @@ test('cudzy wpis widać tylko, gdy czeka na potwierdzenie', () => {
   assert.ok(!JSON.stringify(widok(g, t[0], 100)).includes(t[1]));
 });
 
-test('pole zalicza się dopiero po potwierdzeniu przez dwie inne osoby', () => {
+test('pole zalicza się dopiero po potwierdzeniu przez jedną inną osobę', () => {
   const { g, t } = przygotuj(4);
   aktualizuj(g, 100);
   const c = g.players[0].cells[0];
   assert.throws(() => potwierdz(g, t[1], t[0], 0), /wycofane/);
   zglos(g, t[0], 0);
   assert.throws(() => potwierdz(g, t[0], t[0], 0), /własnego/);
-  potwierdz(g, t[1], t[0], 0);
-  potwierdz(g, t[1], t[0], 0); // ta sama osoba nie liczy się dwa razy
-  zglos(g, t[0], 0); // ponowne zgłoszenie nie kasuje głosów
-  assert.equal(c.votes.length, 1);
   assert.equal(c.done, false);
-  potwierdz(g, t[2], t[0], 0);
+  potwierdz(g, t[1], t[0], 0);
   assert.equal(c.done, true);
+  potwierdz(g, t[2], t[0], 0); // spóźnione potwierdzenie niczego nie zmienia
+  assert.equal(c.done, true);
+  assert.equal(c.votes.length, 1);
 });
 
-test('wycofanie kasuje głosy, a niepotwierdzone pola nie liczą się na koniec', () => {
+test('wycofanie kasuje zgłoszenie, a niepotwierdzone pola nie liczą się na koniec', () => {
   const { g, t } = przygotuj();
   zglos(g, t[0], 0);
-  potwierdz(g, t[1], t[0], 0);
   wykonaj(g, 'mark', t[0], { index: 0, done: false }, 150);
-  for (const i of [0, 1, 2]) { zglos(g, t[0], i); potwierdz(g, t[2], t[0], i); }
-  assert.equal(g.players[0].cells[0].votes.length, 1);
+  assert.throws(() => potwierdz(g, t[1], t[0], 0), /wycofane/);
+  for (const i of [0, 1, 2]) zglos(g, t[0], i);
   aktualizuj(g, 200);
   assert.deepEqual(g.result.winners, []);
 });
@@ -88,12 +85,12 @@ test('gra nie rusza, gdy jest mniej niż 3 graczy', () => {
   assert.equal(g.players[0].cells[0].text, 'w0');
 });
 
-test('usunięcie gracza kasuje jego głos i nie może zostawić mniej niż 3 osób', () => {
+test('usunięcie gracza nie cofa zaliczonych pól i nie może zostawić mniej niż 3 osób', () => {
   const { g, t } = przygotuj(4);
   zglos(g, t[0], 0);
   potwierdz(g, t[3], t[0], 0);
   wykonaj(g, 'kick', t[0], { id: g.players[3].id }, 150);
-  assert.equal(g.players[0].cells[0].votes.length, 0);
+  assert.equal(g.players[0].cells[0].done, true);
   assert.throws(() => wykonaj(g, 'kick', t[0], { id: g.players[2].id }, 150), /za mało/);
 });
 

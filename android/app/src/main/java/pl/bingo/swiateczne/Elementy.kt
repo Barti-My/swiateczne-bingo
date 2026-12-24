@@ -198,7 +198,7 @@ private fun Kratka(i: Int, c: Pole, wLinii: Boolean, zacheta: Boolean, klik: ((I
         Alignment.Center,
     ) {
         if (czeka) Text(
-            "Głosy: ${c.glosy} z 2", Modifier.align(Alignment.BottomCenter),
+            "Czeka", Modifier.align(Alignment.BottomCenter),
             color = Color.White, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.ExtraBold,
         )
         if (c.done) Canvas(Modifier.align(Alignment.TopCenter).size(18.dp)) {
@@ -291,12 +291,12 @@ private val strefa get() = ZoneId.systemDefault()
 private fun Long.data() = LocalDateTime.ofInstant(Instant.ofEpochMilli(this), strefa)
 private fun LocalDateTime.ms() = atZone(strefa).toInstant().toEpochMilli()
 
-/** Domyślnie Wigilia: wpisywanie do 17:00, koniec o 22:00. */
+/** Domyślnie Wigilia: wpisywanie do 16:00, koniec o 19:45. */
 private fun domyslne(teraz: Long): Pair<Long, Long> {
     val t = teraz.data()
     val wigilia = LocalDate.of(t.year, 12, 24)
-    val wpisy = wigilia.atTime(17, 0)
-    if (t.isBefore(wpisy)) return wpisy.ms() to wigilia.atTime(22, 0).ms()
+    val wpisy = wigilia.atTime(16, 0)
+    if (t.isBefore(wpisy)) return wpisy.ms() to wigilia.atTime(19, 45).ms()
     val za = t.plusHours(1).withMinute(0).withSecond(0).withNano(0).plusHours(1)
     return za.ms() to za.plusHours(4).ms()
 }

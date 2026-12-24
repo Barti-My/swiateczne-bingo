@@ -167,7 +167,7 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
         }
         "play" -> {
             Naglowek("Gra trwa")
-            Etap("Koniec ${godzina(gra.playUntil!!)}, zostało ${zostalo(gra.playUntil - teraz)}", "Dotknij pola, gdy coś się wydarzy. Potwierdzić muszą to dwie osoby.")
+            Etap("Koniec ${godzina(gra.playUntil!!)}, zostało ${zostalo(gra.playUntil - teraz)}", "Dotknij pola, gdy coś się wydarzy. Potwierdzić musi to jedna osoba.")
         }
         else -> Koniec(gra)
     }
@@ -215,7 +215,7 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
         else LaunchedEffect(Unit) { zamknij() }
         is Okno.Cofnij -> if (gra.phase == "play") Potwierdzenie(
             if (ja.cells[o.pole].done) "Cofnąć odhaczenie?" else "Wycofać zgłoszenie?",
-            "${ja.cells[o.pole].text}\n\nJeśli zgłosisz to ponownie, dwie osoby znów będą musiały potwierdzić.",
+            "${ja.cells[o.pole].text}\n\nJeśli zgłosisz to ponownie, ktoś znów będzie musiał potwierdzić.",
             if (ja.cells[o.pole].done) "Cofnij" else "Wycofaj", zamknij,
         ) { m.odhacz(o.pole, false); zamknij() } else LaunchedEffect(Unit) { zamknij() }
         is Okno.OGraczu -> gra.players.find { it.id == o.id }?.let { p ->
@@ -257,7 +257,7 @@ private fun DoPotwierdzenia(m: BingoModel, gra: Gra) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(c.text, color = Atrament, fontSize = 16.sp, lineHeight = 21.sp)
-                    Text("${p.name}, ${c.glosy} z ${gra.votesNeeded} potwierdzeń", color = Atrament.copy(alpha = .75f), fontSize = 14.sp)
+                    Text(p.name, color = Atrament.copy(alpha = .75f), fontSize = 14.sp)
                 }
                 Przycisk("Potwierdź", { m.potwierdz(p.id, i) }, enabled = !m.zajety)
             }

@@ -87,16 +87,14 @@ final class RozgrywkaUITests: XCTestCase {
         for i in 0..<9 {
             let pole = app.buttons["pole\(i)"]
             pole.tap()
-            czekajNaWartosc(pole, "0 z 2")
-            try api("confirm", ania, ["id": ja, "index": i])
-            czekajNaWartosc(pole, "1 z 2")
+            czekajNaWartosc(pole, "Czeka na potwierdzenie")
             if i == 3 {
                 try zrzut("5-gra")
                 app.buttons["Potwierdź"].tap()
                 XCTAssertTrue(app.staticTexts["Sekret 4"].waitForNonExistence(timeout: 10))
                 app.swipeDown()
             }
-            try api("confirm", ola, ["id": ja, "index": i])
+            try api("confirm", ania, ["id": ja, "index": i])
             czekajNaWartosc(pole, "Odhaczone")
         }
         czekaj(app.staticTexts["Wygrywasz!"])
