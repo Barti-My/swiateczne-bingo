@@ -40,8 +40,6 @@ struct Gra: Decodable {
     let players: [Gracz]
 
     var ja: Gracz? { players.first { $0.id == me } }
-    var gospodarz: String { players.first { $0.id == host }?.name ?? "gospodarz" }
-    var jestemGospodarzem: Bool { me == host }
 }
 
 struct Odpowiedz: Decodable {

@@ -14,14 +14,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.IdlingPolicies
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Duration
-import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -59,6 +60,16 @@ class RozgrywkaTest {
         Siec.akcja(adres, nazwa, token, JSONObject(dane.toMap()))
     }
 
+    /** Akcja z panelu na komputerze. */
+    private fun panel(nazwa: String, vararg dane: Pair<String, Any>) {
+        val c = URL("http://$adres/gospodarz/$nazwa").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.setRequestProperty("X-Gospodarz", "1")
+        c.doOutput = true
+        c.outputStream.use { it.write(JSONObject(dane.toMap()).toString().toByteArray()) }
+        assertEquals(nazwa, 200, c.responseCode)
+    }
+
     private fun widac(tekst: String) = ui.onAllNodesWithText(tekst, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun czekaj(opis: String, warunek: () -> Boolean) {
@@ -74,7 +85,6 @@ class RozgrywkaTest {
     }
 
     private fun czekajNa(tekst: String) = czekaj(tekst) { widac(tekst) }
-    private fun klik(tekst: String) = ui.onNodeWithText(tekst).performClick()
 
     private fun zrzut(nazwa: String, okno: Boolean = false) {
         val widok = if (okno) ShadowDialog.getLatestDialog().window!!.decorView else ui.activity.window.decorView
@@ -96,8 +106,7 @@ class RozgrywkaTest {
         czekajNa("Wpisz swoje typy")
 
         val ania = api("join", null, "name" to "Ania").first
-        val ola = api("join", null, "name" to "Ola").first
-        for (i in 0..8) for (t in listOf(ania, ola)) api("cell", t, "index" to i, "text" to "Sekret $i")
+        for (i in 0..8) api("cell", ania, "index" to i, "text" to "Sekret $i")
 
         val typy = listOf(
             "Wujek zaśnie przy stole", "Ktoś przypali pierogi", "Kot wejdzie na choinkę",
@@ -106,7 +115,7 @@ class RozgrywkaTest {
         )
         // Okno wpisu sprawdza OknoWpisuTest; tutaj wpisy trafiają na planszę przez serwer.
         val moj = ui.activity.getSharedPreferences("bingo", 0).getString("token", null)
-        czekajNa("Ola")
+        czekajNa("Ania")
         ui.mainClock.advanceTimeBy(1500)
         zrzut("4a-pusta-plansza")
         typy.forEachIndexed { i, typ ->
@@ -117,27 +126,24 @@ class RozgrywkaTest {
             }
         }
         czekajNa(typy[8])
-        czekajNa("Ola")
-        ui.onNodeWithText("Ustaw godziny").performScrollTo().performClick()
-        czekajNa("Godziny gry")
-        if (LocalDateTime.now().isBefore(LocalDate.now().withMonth(12).withDayOfMonth(24).atTime(16, 0))) {
-            assertEquals("koniec wpisywania", true, widac("16:00"))
-            assertEquals("koniec gry", true, widac("19:45"))
+        czekajNa("Ania")
+        czekajNa("Godziny nie są jeszcze ustawione.")
+        val teraz = System.currentTimeMillis()
+        assertThrows("telefon nie zmienia godzin", OdmowaSerwera::class.java) {
+            api("times", moj, "fillUntil" to teraz + 3_600_000, "playUntil" to teraz + 7_200_000)
         }
-        zrzut("3-godziny", okno = true)
-        klik("Zapisz")
-        czekajNa("Zacznij od razu")
+        panel("times", "fillUntil" to teraz + 3_600_000, "playUntil" to teraz + 7_200_000)
+        czekajNa("Wpisywanie do")
         zrzut("4-wpisywanie")
-        ui.onNodeWithText("Zacznij od razu").performScrollTo().performClick()
-        czekajNa("Zacznij grę")
-        klik("Zacznij grę")
+        assertEquals("brak ustawień w telefonie", false, widac("Zmień godziny") || widac("Zacznij od razu"))
+        panel("start")
         czekajNa("Gra trwa")
         assertEquals("cudze wpisy są ukryte", false, widac("Sekret"))
 
         // Zgłoszenie innego gracza potwierdzamy z ekranu aplikacji.
         api("mark", ania, "index" to 4, "done" to true)
         czekajNa("Sekret 4")
-        val ja = api("mark", ola, "index" to 0, "done" to false).second.host
+        val ja = api("mark", ania, "index" to 0, "done" to false).second.host
         fun zaliczMoje(i: Int) {
             ui.onNodeWithText(typy[i]).performScrollTo().performClick()
             czekajNa("Czeka")
@@ -153,9 +159,8 @@ class RozgrywkaTest {
         czekajNa("Wygrywasz!")
         ui.mainClock.advanceTimeBy(700)
         zrzut("6-koniec")
-        ui.onNodeWithText("Nowa gra").performScrollTo().performClick()
-        czekajNa("Zacząć nową grę?")
-        ui.onAllNodesWithText("Nowa gra")[1].performClick()
+        assertEquals("brak ustawień w telefonie", false, widac("Nowa gra"))
+        panel("new")
         czekajNa("Wpisz swoje typy")
     }
 }

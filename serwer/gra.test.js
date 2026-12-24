@@ -1,13 +1,13 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { nowaGra, aktualizuj, wykonaj, widok } = require('./gra');
+const { nowaGra, aktualizuj, wykonaj, wykonajGospodarz, widok, widokGospodarza } = require('./gra');
 
-function przygotuj(n = 3) {
+function przygotuj(n = 2) {
   const g = nowaGra();
   const t = Array.from({ length: n }, (_, i) => wykonaj(g, 'join', null, { name: `G${i}` }, 0));
   for (const x of t) for (let i = 0; i < 9; i++) wykonaj(g, 'cell', x, { index: i, text: `w${i}` }, 0);
-  wykonaj(g, 'times', t[0], { fillUntil: 100, playUntil: 200 }, 0);
+  wykonajGospodarz(g, 'times', { fillUntil: 100, playUntil: 200 }, 0);
   return { g, t };
 }
 const zglos = (g, t, index, now = 150) => wykonaj(g, 'mark', t, { index, done: true }, now);
@@ -19,11 +19,11 @@ const odhacz = (g, t, pola, now = 150) => pola.forEach((index) => {
   potwierdz(g, g.players.find((p) => p.token !== t).token, t, index, now);
 });
 
-test('najwyżej 4 graczy i bez powtórzonych imion', () => {
-  const { g } = przygotuj(3);
-  assert.throws(() => wykonaj(g, 'join', null, { name: 'g1' }, 0), /imieniem/);
-  wykonaj(g, 'join', null, { name: 'Czwarty' }, 0);
-  assert.throws(() => wykonaj(g, 'join', null, { name: 'Piąty' }, 0), /4 graczy/);
+test('najwyżej 2 graczy i bez powtórzonych imion', () => {
+  const { g } = przygotuj(1);
+  assert.throws(() => wykonaj(g, 'join', null, { name: 'g0' }, 0), /imieniem/);
+  wykonaj(g, 'join', null, { name: 'Drugi' }, 0);
+  assert.throws(() => wykonaj(g, 'join', null, { name: 'Trzeci' }, 0), /2 graczy/);
 });
 
 test('wpisywanie działa tylko do ustalonej godziny, odhaczanie dopiero po niej', () => {
@@ -52,7 +52,7 @@ test('cudzy wpis widać tylko, gdy czeka na potwierdzenie', () => {
 });
 
 test('pole zalicza się dopiero po potwierdzeniu przez jedną inną osobę', () => {
-  const { g, t } = przygotuj(4);
+  const { g, t } = przygotuj();
   aktualizuj(g, 100);
   const c = g.players[0].cells[0];
   assert.throws(() => potwierdz(g, t[1], t[0], 0), /wycofane/);
@@ -61,7 +61,7 @@ test('pole zalicza się dopiero po potwierdzeniu przez jedną inną osobę', () 
   assert.equal(c.done, false);
   potwierdz(g, t[1], t[0], 0);
   assert.equal(c.done, true);
-  potwierdz(g, t[2], t[0], 0); // spóźnione potwierdzenie niczego nie zmienia
+  potwierdz(g, t[1], t[0], 0); // ponowne potwierdzenie niczego nie zmienia
   assert.equal(c.done, true);
   assert.equal(c.votes.length, 1);
 });
@@ -76,22 +76,18 @@ test('wycofanie kasuje zgłoszenie, a niepotwierdzone pola nie liczą się na ko
   assert.deepEqual(g.result.winners, []);
 });
 
-test('gra nie rusza, gdy jest mniej niż 3 graczy', () => {
-  const { g, t } = przygotuj(2);
-  assert.throws(() => wykonaj(g, 'start', t[0], {}, 10), /co najmniej 3/);
+test('gra nie rusza, gdy jest mniej niż 2 graczy', () => {
+  const { g, t } = przygotuj(1);
+  assert.throws(() => wykonajGospodarz(g, 'start', {}, 10), /co najmniej 2/);
   aktualizuj(g, 100);
   assert.equal(g.phase, 'fill');
   assert.equal(g.fillUntil, null);
   assert.equal(g.players[0].cells[0].text, 'w0');
 });
 
-test('usunięcie gracza nie cofa zaliczonych pól i nie może zostawić mniej niż 3 osób', () => {
-  const { g, t } = przygotuj(4);
-  zglos(g, t[0], 0);
-  potwierdz(g, t[3], t[0], 0);
-  wykonaj(g, 'kick', t[0], { id: g.players[3].id }, 150);
-  assert.equal(g.players[0].cells[0].done, true);
-  assert.throws(() => wykonaj(g, 'kick', t[0], { id: g.players[2].id }, 150), /za mało/);
+test('w trakcie gry nie można usunąć gracza, bo zostałaby jedna osoba', () => {
+  const { g, t } = przygotuj();
+  assert.throws(() => wykonajGospodarz(g, 'kick', { id: g.players[1].id }, 150), /za mało/);
 });
 
 test('pierwszy z pełną planszą wygrywa od razu', () => {
@@ -140,20 +136,26 @@ test('pustego pola nie można odhaczyć, a odhaczenie można cofnąć', () => {
   assert.equal(g.players[0].cells[0].done, false);
 });
 
-test('tylko gospodarz zmienia godziny, usuwa graczy i zaczyna nową grę', () => {
+test('tylko komputer zmienia godziny, usuwa graczy i zaczyna nową grę', () => {
   const { g, t } = przygotuj();
-  for (const a of ['times', 'start', 'kick', 'new']) assert.throws(() => wykonaj(g, a, t[1], {}, 0), /gospodarz/);
-  assert.throws(() => wykonaj(g, 'times', t[0], { fillUntil: 50, playUntil: 50 }, 0), /później/);
-  wykonaj(g, 'start', t[0], {}, 10);
+  for (const a of ['times', 'start', 'kick', 'new']) for (const x of t) assert.throws(() => wykonaj(g, a, x, {}, 0), /tylko na komputerze/);
+  assert.throws(() => wykonajGospodarz(g, 'times', { fillUntil: 50, playUntil: 50 }, 0), /później/);
+  wykonajGospodarz(g, 'start', {}, 10);
   assert.equal(g.phase, 'play');
-  wykonaj(g, 'times', t[0], { playUntil: 300 }, 20);
+  wykonajGospodarz(g, 'times', { playUntil: 300 }, 20);
   aktualizuj(g, 250);
   assert.equal(g.phase, 'play');
   aktualizuj(g, 300);
-  wykonaj(g, 'new', t[0], {}, 301);
+  wykonajGospodarz(g, 'new', {}, 301);
   assert.equal(g.phase, 'fill');
-  assert.equal(g.players.length, 3);
+  assert.equal(g.players.length, 2);
   assert.equal(g.players[0].cells[0].text, '');
-  wykonaj(g, 'kick', t[0], { id: g.players[1].id }, 302);
+  wykonajGospodarz(g, 'kick', { id: g.players[1].id }, 302);
   assert.throws(() => widok(g, t[1], 302), /Dołącz ponownie/);
+});
+
+test('panel na komputerze nie zdradza wpisów ani tokenów', () => {
+  const { g, t } = przygotuj();
+  const panel = JSON.stringify(widokGospodarza(g, 0));
+  assert.ok(!panel.includes('w0') && !panel.includes(t[0]));
 });

@@ -122,9 +122,4 @@ class BingoModel(app: Application) : AndroidViewModel(app) {
         wyslij("cell", JSONObject().put("index", pole).put("text", tekst), ok)
     fun odhacz(pole: Int, tak: Boolean) = wyslij("mark", JSONObject().put("index", pole).put("done", tak))
     fun potwierdz(id: String, pole: Int) = wyslij("confirm", JSONObject().put("id", id).put("index", pole))
-    fun ustawGodziny(wpisywanie: Long, koniec: Long, ok: () -> Unit) =
-        wyslij("times", JSONObject().put("fillUntil", wpisywanie).put("playUntil", koniec), ok)
-    fun zacznij() = wyslij("start")
-    fun usun(id: String, ok: () -> Unit) = wyslij("kick", JSONObject().put("id", id), ok)
-    fun nowaGra() = wyslij("new")
 }

@@ -5,10 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
-const { nowaGra, aktualizuj, wykonaj, widok, BladGry } = require('./gra');
+const { nowaGra, aktualizuj, wykonaj, wykonajGospodarz, widok, widokGospodarza, BladGry } = require('./gra');
 
 const PORT = Number(process.env.PORT) || 8765;
 const PLIK = process.env.PLIK_GRY || path.join(__dirname, 'stan-gry.json');
+const PANEL = path.join(__dirname, 'panel.html');
 const APK = path.join(__dirname, '..', 'swiateczne-bingo.apk');
 
 function wczytaj() {
@@ -59,6 +60,17 @@ a{display:block;margin:24px 0;padding:16px;background:#b3262e;color:#fff;text-al
 <a href="/swiateczne-bingo.apk">Pobierz aplikację</a>
 <p>Jeśli telefon zapyta, zezwól przeglądarce na instalowanie aplikacji.</p></main></html>`;
 
+// Panel działa tylko dla przeglądarki na tym komputerze. Nagłówki chronią przed obcymi stronami
+// otwartymi w tej samej przeglądarce.
+function tylkoTenKomputer(req) {
+  const zdalny = (req.socket.remoteAddress || '').replace('::ffff:', '');
+  const host = (req.headers.host || '').replace(/:\d+$/, '');
+  if (zdalny !== '127.0.0.1' || !['localhost', '127.0.0.1'].includes(host)) {
+    throw new BladGry('Panel działa tylko na komputerze z serwerem.', 403);
+  }
+  if (req.method === 'POST' && req.headers['x-gospodarz'] !== '1') throw new BladGry('Nieprawidłowe żądanie.', 403);
+}
+
 const serwer = http.createServer(async (req, res) => {
   try {
     const sciezka = new URL(req.url, 'http://x').pathname;
@@ -75,6 +87,22 @@ const serwer = http.createServer(async (req, res) => {
         'Content-Disposition': 'attachment; filename="swiateczne-bingo.apk"',
       });
       return fs.createReadStream(APK).on('error', () => res.destroy()).pipe(res);
+    }
+    if (sciezka === '/gospodarz' || sciezka.startsWith('/gospodarz/')) {
+      tylkoTenKomputer(req);
+      if (req.method === 'GET' && sciezka === '/gospodarz') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options': 'DENY', 'Cache-Control': 'no-store' });
+        return res.end(fs.readFileSync(PANEL));
+      }
+      const dane = req.method === 'POST' ? await cialo(req) : null;
+      const now = Date.now();
+      if (dane) {
+        wykonajGospodarz(gra, sciezka.slice('/gospodarz/'.length), dane, now);
+        zapisz();
+      } else if (sciezka !== '/gospodarz/stan') {
+        throw new BladGry('Nie znaleziono.', 404);
+      } else if (aktualizuj(gra, now)) zapisz();
+      return json(res, 200, widokGospodarza(gra, now));
     }
     if (req.method === 'GET' && sciezka === '/api/state') {
       const now = Date.now();
@@ -108,6 +136,7 @@ serwer.listen(PORT, '0.0.0.0', () => {
   for (const lista of Object.values(os.networkInterfaces())) {
     for (const a of lista) if (a.family === 'IPv4' && !a.internal) console.log(`    http://${a.address}:${PORT}`);
   }
+  console.log(`\n  Ustawienia gry, tylko na tym komputerze:\n    http://localhost:${PORT}/gospodarz`);
   console.log('\n  Wpisz "reset" i naciśnij Enter, aby usunąć graczy i zacząć od zera.\n');
 });
 

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Świąteczne bingo: ustawienia</title>
+<style>
+body{margin:0;min-height:100vh;background:#12382f;color:#f6efdf;font:18px/1.5 system-ui}
+main{max-width:30rem;margin:auto;padding:32px 24px}
+h1{font:700 34px/1.1 Georgia,serif;margin:0 0 8px}
+h2{font-size:20px;margin:32px 0 8px}
+label{display:block;margin:12px 0}
+input{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:10px;font:inherit;border:0;border-radius:8px;background:#f6efdf;color:#12382f}
+button{padding:12px 20px;font:inherit;font-weight:600;border:0;border-radius:8px;background:#b3262e;color:#fff;cursor:pointer}
+button.drugi{background:#2b5a4e}
+button:disabled{opacity:.5;cursor:default}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #2b5a4e}
+#info{min-height:1.5em;margin:12px 0;font-weight:600;color:#ffcf5a}
+[hidden]{display:none!important}
+</style>
+<main>
+  <h1>Ustawienia gry</h1>
+  <div id="etap">Łączę z serwerem…</div>
+  <div id="info" role="status"></div>
+  <form id="godziny" hidden>
+    <label id="poleWpisy">Koniec wpisywania<input type="datetime-local" id="wpisy" required></label>
+    <label>Koniec gry<input type="datetime-local" id="koniec" required></label>
+    <button>Zapisz godziny</button>
+    <button type="button" class="drugi" id="start">Zacznij od razu</button>
+  </form>
+  <button id="nowa" hidden>Nowa gra</button>
+  <h2 id="ilu">Gracze</h2>
+  <ul id="gracze"></ul>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const doPola = (ms) => { const d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const godz = (ms) => new Date(ms).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const dzis = (h, m) => new Date().setHours(h, m, 0, 0);
+let ostatnie = null; // godziny z serwera, które są już w polach
+
+async function pytaj(nazwa, dane) {
+  const r = await fetch('/gospodarz/' + nazwa, dane && {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Gospodarz': '1' }, body: JSON.stringify(dane),
+  });
+  const o = await r.json();
+  if (!r.ok) throw new Error(o.error);
+  return o;
+}
+
+function pokaz(s) {
+  $('etap').textContent = s.phase === 'ended'
+    ? (s.winners.length ? `Koniec gry. ${s.winners.length > 1 ? 'Remis' : 'Wygrywa'}: ${s.winners.join(', ')}.` : 'Koniec gry. Nikt nie wygrał.')
+    : s.phase === 'play' ? `Gra trwa do ${godz(s.playUntil)}.`
+      : s.fillUntil ? `Wpisywanie do ${godz(s.fillUntil)}, gra do ${godz(s.playUntil)}.` : 'Godziny nie są ustawione.';
+  $('godziny').hidden = s.phase === 'ended';
+  $('nowa').hidden = s.phase !== 'ended';
+  $('poleWpisy').hidden = $('start').hidden = s.phase !== 'fill';
+  $('wpisy').disabled = s.phase !== 'fill';
+  $('start').disabled = !s.playUntil;
+  const klucz = `${s.phase} ${s.fillUntil} ${s.playUntil}`;
+  if (klucz !== ostatnie) {
+    ostatnie = klucz;
+    $('wpisy').value = doPola(s.fillUntil ?? dzis(16, 0));
+    $('koniec').value = doPola(s.playUntil ?? dzis(19, 45));
+  }
+  $('ilu').textContent = `Gracze (${s.players.length} z ${s.maxPlayers})`;
+  $('gracze').replaceChildren(...s.players.map((p) => {
+    const li = document.createElement('li');
+    const opis = document.createElement('span');
+    opis.textContent = `${p.name}: ${s.phase === 'fill' ? `${p.filled} z 9 wpisów` : `linie: ${p.lines}, pola: ${p.done} z 9`}`;
+    li.append(opis);
+    if (s.phase === 'fill') {
+      const b = document.createElement('button');
+      b.className = 'drugi';
+      b.textContent = 'Usuń';
+      b.onclick = () => confirm(`Usunąć gracza ${p.name}? Jego plansza przepadnie.`) && wykonaj('kick', { id: p.id }, 'Gracz usunięty.');
+      li.append(b);
+    }
+    return li;
+  }));
+}
+
+async function wykonaj(nazwa, dane, ok) {
+  try { pokaz(await pytaj(nazwa, dane)); $('info').textContent = ok; } catch (e) { $('info').textContent = e.message; }
+}
+
+$('godziny').onsubmit = (e) => {
+  e.preventDefault();
+  wykonaj('times', { fillUntil: new Date($('wpisy').value).getTime(), playUntil: new Date($('koniec').value).getTime() }, 'Zapisano godziny.');
+};
+$('start').onclick = () => confirm('Zacząć od razu? Nikt nie będzie już mógł nic wpisać.') && wykonaj('start', {}, 'Gra się zaczęła.');
+$('nowa').onclick = () => confirm('Zacząć nową grę? Wszystkie plansze i wyniki znikną.') && wykonaj('new', {}, 'Nowa gra gotowa.');
+
+let brak = false;
+async function odswiez() {
+  try {
+    pokaz(await pytaj('stan'));
+    if (brak) $('info').textContent = '';
+    brak = false;
+  } catch { brak = true; $('info').textContent = 'Brak połączenia z serwerem.'; }
+  setTimeout(odswiez, 2000);
+}
+odswiez();
+</script>
+</html>

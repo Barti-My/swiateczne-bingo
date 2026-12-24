@@ -129,9 +129,6 @@ private sealed interface Okno {
     data class Wpis(val pole: Int) : Okno
     data class Cofnij(val pole: Int) : Okno
     data class OGraczu(val id: String) : Okno
-    data object Godziny : Okno
-    data object Start : Okno
-    data object Nowa : Okno
 }
 
 @Composable
@@ -158,9 +155,7 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
         "fill" -> {
             Naglowek("Wpisz swoje typy")
             Etap(
-                if (gra.fillUntil == null) {
-                    if (gra.jestemGospodarzem) "Ustaw godziny, żeby gra mogła się zacząć." else "Godziny ustawi ${gra.gospodarz.name}."
-                } else "Wpisywanie do ${godzina(gra.fillUntil)}, zostało ${zostalo(gra.fillUntil - teraz)}",
+                if (gra.fillUntil == null) "Godziny nie są jeszcze ustawione." else "Wpisywanie do ${godzina(gra.fillUntil)}, zostało ${zostalo(gra.fillUntil - teraz)}",
                 if (gra.players.size < gra.minPlayers) "Do gry potrzeba co najmniej ${gra.minPlayers} osób."
                 else gra.playUntil?.let { "Koniec gry ${godzina(it)}" },
             )
@@ -192,11 +187,6 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
 
     if (gra.phase == "play") DoPotwierdzenia(m, gra)
 
-    if (gra.jestemGospodarzem) {
-        Spacer(Modifier.height(20.dp))
-        PrzyciskiGospodarza(m, gra) { okno = it }
-    }
-
     Spacer(Modifier.height(28.dp))
     Text("Gracze (${gra.players.size} z ${gra.maxPlayers})", color = Papier, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
     Spacer(Modifier.height(4.dp))
@@ -219,16 +209,8 @@ private fun Rozgrywka(m: BingoModel, gra: Gra) {
             if (ja.cells[o.pole].done) "Cofnij" else "Wycofaj", zamknij,
         ) { m.odhacz(o.pole, false); zamknij() } else LaunchedEffect(Unit) { zamknij() }
         is Okno.OGraczu -> gra.players.find { it.id == o.id }?.let { p ->
-            OknoGracza(p, wpisywanie = gra.phase == "fill", zamknij,
-                usun = if (gra.jestemGospodarzem && p.id != gra.me && gra.phase != "ended") ({ m.usun(p.id, zamknij) }) else null)
+            OknoGracza(p, wpisywanie = gra.phase == "fill", zamknij)
         }
-        Okno.Godziny -> OknoGodzin(gra, m.zajety, teraz, zamknij) { a, b -> m.ustawGodziny(a, b, zamknij) }
-        Okno.Start -> Potwierdzenie(
-            "Zacząć od razu?", "Nikt nie będzie już mógł nic wpisać. Pustych pól nie da się odhaczyć.", "Zacznij grę", zamknij,
-        ) { m.zacznij(); zamknij() }
-        Okno.Nowa -> Potwierdzenie(
-            "Zacząć nową grę?", "Gracze zostaną, ale wszystkie plansze i wyniki znikną.", "Nowa gra", zamknij,
-        ) { m.nowaGra(); zamknij() }
     }
 }
 
@@ -284,23 +266,8 @@ private fun Koniec(gra: Gra) {
             zwyciezcy.size > 1 -> "${zwyciezcy.joinToString(", ") { it.name }}: po ${linie(p.lines)} i ${p.done} z 9 pól."
             else -> "Czas minął. Najlepszy wynik: ${linie(p.lines)} i ${p.done} z 9 pól."
         },
-        if (gra.jestemGospodarzem) null else "Nową grę może zacząć ${gra.gospodarz.name}.",
+        "Nową grę zaczyna się na komputerze.",
     )
-}
-
-@Composable
-private fun PrzyciskiGospodarza(m: BingoModel, gra: Gra, otworz: (Okno) -> Unit) {
-    val mod = Modifier.fillMaxWidth()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when {
-            gra.phase == "ended" -> Przycisk("Nowa gra", { otworz(Okno.Nowa) }, mod, enabled = !m.zajety)
-            gra.playUntil == null -> Przycisk("Ustaw godziny", { otworz(Okno.Godziny) }, mod)
-            else -> {
-                Przycisk(if (gra.phase == "fill") "Zmień godziny" else "Zmień koniec gry", { otworz(Okno.Godziny) }, mod, glowny = false)
-                if (gra.phase == "fill") Przycisk("Zacznij od razu", { otworz(Okno.Start) }, mod)
-            }
-        }
-    }
 }
 
 @Composable
@@ -316,7 +283,6 @@ private fun WierszGracza(p: Gracz, gra: Gra, klik: () -> Unit) {
                 if (p.id == gra.me) "${p.name} (Ty)" else p.name,
                 color = Papier, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (p.id == gra.host) Text("Gospodarz", color = Mgla, fontSize = 14.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
             if (gra.phase == "fill") Text("${p.filled} z 9 wpisów", color = Mgla, fontSize = 15.sp)

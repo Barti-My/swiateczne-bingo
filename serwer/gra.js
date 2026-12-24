@@ -2,9 +2,9 @@
 // Zasady gry. Bez sieci i plików, dzięki czemu łatwo je testować.
 const crypto = require('node:crypto');
 
-const MAX_GRACZY = 4;
+const MAX_GRACZY = 2;
 const POTWIERDZENIA = 1; // tyle innych osób musi potwierdzić zgłoszone pole
-const MIN_GRACZY = 3;
+const MIN_GRACZY = 2;
 const POL = 9;
 const MAX_TEKST = 60;
 const MAX_IMIE = 16;
@@ -60,12 +60,6 @@ function aktualizuj(gra, now) {
 function gracz(gra, token) {
   const p = token && gra.players.find((x) => x.token === token);
   if (!p) throw new BladGry('Nie jesteś już w tej grze. Dołącz ponownie.', 401);
-  return p;
-}
-
-function gospodarz(gra, token) {
-  const p = gracz(gra, token);
-  if (gra.players[0] !== p) throw new BladGry('To może zrobić tylko gospodarz gry.', 403);
   return p;
 }
 
@@ -132,8 +126,11 @@ const akcje = {
     if (odhaczone(p) === POL) zakoncz(gra, [p.id], 'full', now);
   },
 
-  times(gra, token, { fillUntil, playUntil }, now) {
-    gospodarz(gra, token);
+};
+
+// Te akcje można wykonać tylko na komputerze z serwerem, nigdy z telefonu.
+const akcjeGospodarza = {
+  times(gra, { fillUntil, playUntil }, now) {
     if (gra.phase === 'ended') throw new BladGry('Gra jest już skończona.', 409);
     if (!Number.isSafeInteger(playUntil)) throw new BladGry('Ustaw obie godziny.');
     if (playUntil <= now) throw new BladGry('Koniec gry musi być w przyszłości.');
@@ -146,8 +143,7 @@ const akcje = {
     gra.playUntil = playUntil;
   },
 
-  start(gra, token, _dane, now) {
-    gospodarz(gra, token);
+  start(gra, _dane, now) {
     if (gra.phase !== 'fill') throw new BladGry('Gra już się zaczęła.', 409);
     if (gra.playUntil === null) throw new BladGry('Najpierw ustaw godziny.');
     if (gra.players.length < MIN_GRACZY) throw new BladGry(`Potrzeba co najmniej ${MIN_GRACZY} graczy.`, 409);
@@ -155,9 +151,7 @@ const akcje = {
     gra.phase = 'play';
   },
 
-  kick(gra, token, { id }) {
-    const ja = gospodarz(gra, token);
-    if (id === ja.id) throw new BladGry('Nie możesz usunąć siebie.');
+  kick(gra, { id }) {
     if (gra.phase === 'ended') throw new BladGry('Gra jest już skończona.', 409);
     const i = gra.players.findIndex((p) => p.id === id);
     if (i < 0) throw new BladGry('Nie ma takiego gracza.');
@@ -169,8 +163,7 @@ const akcje = {
     for (const p of gra.players) for (const c of p.cells) if (!c.done) c.votes = c.votes.filter((v) => v !== id);
   },
 
-  new(gra, token) {
-    gospodarz(gra, token);
+  new(gra) {
     if (gra.phase !== 'ended') throw new BladGry('Ta gra jeszcze trwa.', 409);
     Object.assign(gra, { phase: 'fill', fillUntil: null, playUntil: null, result: null });
     for (const p of gra.players) p.cells = pustaPlansza();
@@ -180,10 +173,29 @@ const akcje = {
 // Wykonuje akcję i zwraca token gracza.
 function wykonaj(gra, nazwa, token, dane, now) {
   aktualizuj(gra, now);
+  if (Object.hasOwn(akcjeGospodarza, nazwa)) throw new BladGry('To można zmienić tylko na komputerze z serwerem.', 403);
   if (!Object.hasOwn(akcje, nazwa)) throw new BladGry('Nie ma takiej akcji.', 404);
   const nowy = akcje[nazwa](gra, token, dane ?? {}, now);
   gra.rev++;
   return nowy ?? token;
+}
+
+function wykonajGospodarz(gra, nazwa, dane, now) {
+  aktualizuj(gra, now);
+  if (!Object.hasOwn(akcjeGospodarza, nazwa)) throw new BladGry('Nie ma takiej akcji.', 404);
+  akcjeGospodarza[nazwa](gra, dane ?? {}, now);
+  gra.rev++;
+}
+
+// Stan do panelu na komputerze. Bez treści wpisów, bo gospodarz też może grać.
+function widokGospodarza(gra, now) {
+  return {
+    now, phase: gra.phase, fillUntil: gra.fillUntil, playUntil: gra.playUntil, maxPlayers: MAX_GRACZY,
+    winners: gra.players.filter((p) => gra.result?.winners.includes(p.id)).map((p) => p.name),
+    players: gra.players.map((p) => ({
+      id: p.id, name: p.name, filled: p.cells.filter((c) => c.text).length, done: odhaczone(p), lines: linie(p),
+    })),
+  };
 }
 
 // To, co widzi dany gracz. Cudzy wpis widać tylko wtedy, gdy czeka na potwierdzenie.
@@ -205,4 +217,4 @@ function widok(gra, token, now) {
   };
 }
 
-module.exports = { nowaGra, aktualizuj, wykonaj, widok, BladGry };
+module.exports = { nowaGra, aktualizuj, wykonaj, wykonajGospodarz, widok, widokGospodarza, BladGry };

@@ -1,6 +1,6 @@
 # Świąteczne bingo
 
-Bingo 3 × 3 na święta dla 3–4 osób w jednej sieci Wi‑Fi. Serwer działa na komputerze, a gra się na telefonach z Androidem i na iPhone'ach.
+Bingo 3 × 3 na święta dla 2 osób w jednej sieci Wi‑Fi. Serwer działa na komputerze, a gra się na telefonach z Androidem i na iPhone'ach.
 
 <p>
 <img src="zrzuty/1-pusta-plansza.png" width="240" alt="Pusta plansza">
@@ -11,10 +11,10 @@ Bingo 3 × 3 na święta dla 3–4 osób w jednej sieci Wi‑Fi. Serwer działa 
 ## Zasady
 
 - Do ustalonej godziny każdy wpisuje na swoją planszę dziewięć rzeczy, które jego zdaniem się wydarzą.
-- Gdy coś się wydarzy, gracz dotyka pola. Pole zalicza się, gdy potwierdzi to jedna inna osoba.
+- Gdy coś się wydarzy, gracz dotyka pola. Pole zalicza się, gdy potwierdzi to druga osoba.
 - Wygrywa pierwsza pełna plansza. Jeśli do końca gry nikt jej nie ma, wygrywa największa liczba linii, a przy remisie liczba zaliczonych pól.
 - Cudze wpisy są ukryte. Widać tylko treść pola, które czeka na potwierdzenie.
-- Pierwsza osoba, która dołączy, jest gospodarzem i ustawia godziny. Aplikacja podpowiada Wigilię: wpisywanie do 16:00, gra od 16:00 do 19:45.
+- Godziny, start, usuwanie graczy i nową grę ustawia się tylko na komputerze z serwerem, pod adresem `http://localhost:8765/gospodarz`. Panel podpowiada wpisywanie do 16:00, gra od 16:00 do 19:45.
 
 ## Serwer
 

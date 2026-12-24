@@ -108,12 +108,6 @@ final class BingoModel: ObservableObject {
     }
     func odhacz(_ pole: Int, _ tak: Bool) { wyslij("mark", ["index": pole, "done": tak]) }
     func potwierdz(_ id: String, _ pole: Int) { wyslij("confirm", ["id": id, "index": pole]) }
-    func ustawGodziny(wpisywanie: Date, koniec: Date, ok: @escaping () -> Void) {
-        wyslij("times", ["fillUntil": wpisywanie.ms, "playUntil": koniec.ms], poSukcesie: ok)
-    }
-    func zacznij() { wyslij("start") }
-    func usun(_ id: String) { wyslij("kick", ["id": id]) }
-    func nowaGra() { wyslij("new") }
 }
 
 extension Date {

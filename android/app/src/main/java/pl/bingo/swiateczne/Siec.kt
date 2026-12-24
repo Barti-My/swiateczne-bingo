@@ -30,8 +30,6 @@ data class Gra(
     val players: List<Gracz>,
 ) {
     val ja get() = players.first { it.id == me }
-    val gospodarz get() = players.first { it.id == host }
-    val jestemGospodarzem get() = me == host
 }
 
 /** Odmowa serwera z komunikatem dla gracza. */

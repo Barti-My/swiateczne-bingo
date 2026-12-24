@@ -5,10 +5,11 @@ final class RozgrywkaUITests: XCTestCase {
     private let app = XCUIApplication()
 
     @discardableResult
-    private func api(_ nazwa: String, _ token: String?, _ dane: [String: Any]) throws -> [String: Any] {
-        var r = URLRequest(url: URL(string: "http://127.0.0.1:8765/api/\(nazwa)")!)
+    private func api(_ nazwa: String, _ token: String?, _ dane: [String: Any], _ sciezka: String = "api") throws -> [String: Any] {
+        var r = URLRequest(url: URL(string: "http://127.0.0.1:8765/\(sciezka)/\(nazwa)")!)
         r.httpMethod = "POST"
         r.setValue(token, forHTTPHeaderField: "X-Token")
+        if sciezka == "gospodarz" { r.setValue("1", forHTTPHeaderField: "X-Gospodarz") }
         r.httpBody = try JSONSerialization.data(withJSONObject: dane)
         let gotowe = expectation(description: nazwa)
         var tresc: Data?
@@ -48,8 +49,7 @@ final class RozgrywkaUITests: XCTestCase {
         czekaj(app.staticTexts["Wpisz swoje typy"])
 
         let ania = try XCTUnwrap(api("join", nil, ["name": "Ania"])["token"] as? String)
-        let ola = try XCTUnwrap(api("join", nil, ["name": "Ola"])["token"] as? String)
-        for i in 0..<9 { for t in [ania, ola] { try api("cell", t, ["index": i, "text": "Sekret \(i)"]) } }
+        for i in 0..<9 { try api("cell", ania, ["index": i, "text": "Sekret \(i)"]) }
 
         let typy = ["Kot wejdzie na choinkę", "Zabraknie barszczu", "Spadnie deszcz", "Babcia zapyta o prezent",
                     "Kevin w telewizji", "Wujek chrapie", "Skarpetki pod choinką", "Awaria lampek",
@@ -65,22 +65,20 @@ final class RozgrywkaUITests: XCTestCase {
             XCTAssertTrue(wpis.waitForNonExistence(timeout: 10))
         }
 
-        app.swipeUp()
-        app.buttons["Ustaw godziny"].tap()
-        czekaj(app.staticTexts["Koniec wpisywania"])
-        try zrzut("3-godziny")
-        app.buttons["Zapisz"].tap()
-        czekaj(app.buttons["Zacznij od razu"])
+        // Godziny i start ustawia się w panelu na komputerze.
+        czekaj(app.staticTexts["Godziny nie są jeszcze ustawione."])
+        let teraz = Int64(Date().timeIntervalSince1970 * 1000)
+        try api("times", nil, ["fillUntil": teraz + 3_600_000, "playUntil": teraz + 7_200_000], "gospodarz")
+        czekaj(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Wpisywanie do'")).firstMatch)
         try zrzut("4-wpisywanie")
-        app.buttons["Zacznij od razu"].tap()
-        app.alerts.buttons["Zacznij grę"].tap()
+        try api("start", nil, [:], "gospodarz")
         czekaj(app.staticTexts["Gra trwa"])
         let ukryte = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sekret'"))
         XCTAssertEqual(ukryte.count, 0, "cudze wpisy są ukryte")
 
         try api("mark", ania, ["index": 4, "done": true])
         czekaj(app.staticTexts["Sekret 4"])
-        let stan = try api("mark", ola, ["index": 0, "done": false])
+        let stan = try api("mark", ania, ["index": 0, "done": false])
         let ja = try XCTUnwrap((stan["state"] as? [String: Any])?["host"] as? String)
         app.swipeDown()
 
@@ -109,9 +107,8 @@ final class RozgrywkaUITests: XCTestCase {
         app.terminate()
         app.launchArguments.append(contentsOf: ["-spokoj", "YES"])
         app.launch()
-        czekaj(app.buttons["Nowa gra"])
-        app.buttons["Nowa gra"].tap()
-        app.alerts.buttons["Zacznij nową"].tap()
+        czekaj(app.staticTexts["Wygrywasz!"])
+        try api("new", nil, [:], "gospodarz")
         czekaj(app.staticTexts["Wpisz swoje typy"])
     }
 }

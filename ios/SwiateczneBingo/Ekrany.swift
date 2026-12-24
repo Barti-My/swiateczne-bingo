@@ -125,12 +125,12 @@ private func przytnij(_ t: String, _ limit: Int) -> String {
 }
 
 private enum Arkusz: Identifiable {
-    case wpis(Int), godziny
-    var id: Int { if case .wpis(let i) = self { return i } else { return -1 } }
+    case wpis(Int)
+    var id: Int { switch self { case .wpis(let i): return i } }
 }
 
 private enum Pytanie {
-    case cofnij(Int), start, nowa, gracz(Gracz), usun(Gracz)
+    case cofnij(Int), gracz(Gracz)
 }
 
 private struct Rozgrywka: View {
@@ -156,14 +156,12 @@ private struct Rozgrywka: View {
             Plansza(pola: ja.cells, zacheta: gra.phase == .fill,
                     klik: gra.phase == .ended ? nil : { dotknij($0) })
             if gra.phase == .play { doPotwierdzenia }
-            if gra.jestemGospodarzem { przyciskiGospodarza }
             listaGraczy
         }
         .sheet(item: $arkusz) { a in
             Group {
                 switch a {
                 case .wpis(let i): ArkuszWpisu(pole: i, tekst: ja.cells[i].text)
-                case .godziny: ArkuszGodzin(gra: gra, teraz: m.teraz)
                 }
             }
             .environmentObject(m)
@@ -217,7 +215,7 @@ private struct Rozgrywka: View {
             if let do_ = gra.fillUntil {
                 glowny = "Wpisywanie do \(godzina(do_)), zostało \(zostalo(do_ - m.teraz))"
             } else {
-                glowny = gra.jestemGospodarzem ? "Ustaw godziny, żeby gra mogła się zacząć." : "Godziny ustawi \(gra.gospodarz)."
+                glowny = "Godziny nie są jeszcze ustawione."
             }
             let dodatkowy = gra.players.count < gra.minPlayers
                 ? "Do gry potrzeba co najmniej \(gra.minPlayers) osób."
@@ -229,7 +227,7 @@ private struct Rozgrywka: View {
                     "Dotknij pola, gdy coś się wydarzy. Potwierdzić musi to jedna osoba.")
         case .ended:
             let zwyciezcy = gra.players.filter { gra.result?.winners.contains($0.id) == true }
-            let kto = gra.jestemGospodarzem ? nil : "Nową grę może zacząć \(gra.gospodarz)."
+            let kto = "Nową grę zaczyna się na komputerze."
             guard let p = zwyciezcy.first else {
                 return ("Nikt nie wygrał", "Czas minął, a nikt niczego nie odhaczył.", kto)
             }
@@ -287,27 +285,7 @@ private struct Rozgrywka: View {
         }
     }
 
-    // MARK: Gospodarz i gracze
-
-    @ViewBuilder private var przyciskiGospodarza: some View {
-        VStack(spacing: 8) {
-            if gra.phase == .ended {
-                Button("Nowa gra") { pytanie = .nowa }.buttonStyle(DuzyPrzycisk(glowny: true))
-            } else if gra.playUntil == nil {
-                Button("Ustaw godziny") { otworzGodziny() }.buttonStyle(DuzyPrzycisk(glowny: true))
-            } else {
-                Button(gra.phase == .fill ? "Zmień godziny" : "Zmień koniec gry") { otworzGodziny() }.buttonStyle(DuzyPrzycisk())
-                if gra.phase == .fill {
-                    Button("Zacznij od razu") { pytanie = .start }.buttonStyle(DuzyPrzycisk(glowny: true))
-                }
-            }
-        }
-    }
-
-    private func otworzGodziny() {
-        m.komunikat = nil
-        arkusz = .godziny
-    }
+    // MARK: Gracze
 
     private var kolejnosc: [Gracz] {
         if gra.phase == .fill { return gra.players }
@@ -325,7 +303,6 @@ private struct Rozgrywka: View {
                         MiniPlansza(pola: p.cells, wpisane: gra.phase == .fill ? p.filled : nil)
                         VStack(alignment: .leading) {
                             Text(p.id == gra.me ? "\(p.name) (Ty)" : p.name).lineLimit(1)
-                            if p.id == gra.host { Text("Gospodarz").font(.footnote).foregroundColor(.mgla) }
                         }
                         Spacer(minLength: 8)
                         VStack(alignment: .trailing) {
@@ -352,10 +329,7 @@ private struct Rozgrywka: View {
     private var tytulPytania: String {
         switch pytanie {
         case .cofnij(let i): return ja.cells[i].done ? "Cofnąć odhaczenie?" : "Wycofać zgłoszenie?"
-        case .start: return "Zacząć od razu?"
-        case .nowa: return "Zacząć nową grę?"
         case .gracz(let p): return p.name
-        case .usun(let p): return "Usunąć gracza \(p.name)?"
         case nil: return ""
         }
     }
@@ -364,12 +338,9 @@ private struct Rozgrywka: View {
         switch p {
         case .cofnij(let i):
             return "\(ja.cells[i].text)\n\nJeśli zgłosisz to ponownie, ktoś znów będzie musiał potwierdzić."
-        case .start: return "Nikt nie będzie już mógł nic wpisać. Pustych pól nie da się odhaczyć."
-        case .nowa: return "Gracze zostaną, ale wszystkie plansze i wyniki znikną."
         case .gracz(let g):
             let stan = gra.phase == .fill ? "Wpisane pola: \(g.filled) z 9." : "Wynik: \(linie(g.lines)) i \(g.done) z 9 pól."
             return "\(stan)\n\nWpisy widzi tylko ich autor. Inni zobaczą dany wpis dopiero wtedy, gdy zostanie zgłoszony do potwierdzenia."
-        case .usun: return "Jego plansza przepadnie."
         }
     }
 
@@ -378,23 +349,8 @@ private struct Rozgrywka: View {
         case .cofnij(let i):
             Button(ja.cells[i].done ? "Cofnij" : "Wycofaj", role: .destructive) { m.odhacz(i, false) }
             Button("Anuluj", role: .cancel) {}
-        case .start:
-            Button("Zacznij grę") { m.zacznij() }
-            Button("Anuluj", role: .cancel) {}
-        case .nowa:
-            Button("Zacznij nową", role: .destructive) { m.nowaGra() }
-            Button("Anuluj", role: .cancel) {}
-        case .gracz(let g):
-            if gra.jestemGospodarzem && g.id != gra.me && gra.phase != .ended {
-                Button("Usuń gracza", role: .destructive) {
-                    // Drugie okno może się otworzyć dopiero po zamknięciu pierwszego.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { pytanie = .usun(g) }
-                }
-            }
+        case .gracz:
             Button("Zamknij", role: .cancel) {}
-        case .usun(let g):
-            Button("Usuń", role: .destructive) { m.usun(g.id) }
-            Button("Anuluj", role: .cancel) {}
         }
     }
 }
@@ -437,63 +393,5 @@ private struct ArkuszWpisu: View {
     private func zapisz() {
         guard !m.zajety else { return }
         m.wpisz(pole, tekst) { zamknij() }
-    }
-}
-
-private struct ArkuszGodzin: View {
-    @EnvironmentObject private var m: BingoModel
-    @Environment(\.dismiss) private var zamknij
-    let wpisywanie: Bool
-    @State private var wpisy: Date
-    @State private var koniec: Date
-
-    init(gra: Gra, teraz: Int64) {
-        let d = Self.domyslne(Date(ms: teraz))
-        wpisywanie = gra.phase == .fill
-        _wpisy = State(initialValue: gra.fillUntil.map(Date.init(ms:)) ?? d.0)
-        _koniec = State(initialValue: gra.playUntil.map(Date.init(ms:)) ?? d.1)
-    }
-
-    /// Domyślnie Wigilia: wpisywanie do 16:00, koniec o 19:45.
-    private static func domyslne(_ teraz: Date) -> (Date, Date) {
-        let k = Calendar.current
-        var c = DateComponents(year: k.component(.year, from: teraz), month: 12, day: 24, hour: 16)
-        if let wpisy = k.date(from: c), teraz < wpisy {
-            c.hour = 19
-            c.minute = 45
-            return (wpisy, k.date(from: c) ?? wpisy.addingTimeInterval(3.75 * 3600))
-        }
-        let pelna = k.dateInterval(of: .hour, for: teraz)?.start ?? teraz
-        return (pelna.addingTimeInterval(2 * 3600), pelna.addingTimeInterval(6 * 3600))
-    }
-
-    private var blad: String? {
-        let teraz = Date(ms: m.teraz)
-        if wpisywanie && wpisy <= teraz { return "Koniec wpisywania musi być w przyszłości." }
-        if wpisywanie && koniec <= wpisy { return "Koniec gry musi być później niż koniec wpisywania." }
-        return koniec <= teraz ? "Koniec gry musi być w przyszłości." : nil
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    if wpisywanie { DatePicker("Koniec wpisywania", selection: $wpisy) }
-                    DatePicker("Koniec gry", selection: $koniec)
-                } footer: {
-                    if let t = blad ?? m.komunikat { Text(t).foregroundColor(.zloto) }
-                }
-            }
-            .navigationTitle(wpisywanie ? "Godziny gry" : "Koniec gry")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { zamknij() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Zapisz") { m.ustawGodziny(wpisywanie: wpisy, koniec: koniec) { zamknij() } }
-                        .disabled(blad != nil || m.zajety)
-                }
-            }
-        }
-        .presentationDetents([.medium])
     }
 }

@@ -1,6 +1,5 @@
 package pl.bingo.swiateczne
 
-import android.app.DatePickerDialog
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,7 +18,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlin.math.floor
 import kotlin.math.sin
-import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
@@ -40,7 +38,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,7 +56,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
@@ -75,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -268,82 +263,24 @@ fun OknoWpisu(pole: Int, tekst: String, zajety: Boolean, zamknij: () -> Unit, za
 }
 
 @Composable
-fun OknoGracza(p: Gracz, wpisywanie: Boolean, zamknij: () -> Unit, usun: (() -> Unit)?) {
-    var pewny by remember { mutableStateOf(false) }
+fun OknoGracza(p: Gracz, wpisywanie: Boolean, zamknij: () -> Unit) {
     AlertDialog(
         zamknij,
         title = { Text(p.name) },
         text = {
             Text(
                 when {
-                    pewny -> "Usunąć tego gracza z gry? Jego plansza przepadnie."
                     wpisywanie -> "Wpisane pola: ${p.filled} z 9."
                     else -> "Wynik: ${linie(p.lines)} i ${p.done} z 9 pól."
-                } + if (pewny) "" else "\n\nWpisy widzi tylko ich autor. Inni zobaczą dany wpis dopiero wtedy, gdy zostanie zgłoszony do potwierdzenia.",
+                } + "\n\nWpisy widzi tylko ich autor. Inni zobaczą dany wpis dopiero wtedy, gdy zostanie zgłoszony do potwierdzenia.",
             )
         },
-        confirmButton = { TextButton(zamknij) { Text(if (pewny) "Anuluj" else "Zamknij") } },
-        dismissButton = usun?.let { { TextButton({ if (pewny) it() else pewny = true }) { Text("Usuń gracza") } } },
+        confirmButton = { TextButton(zamknij) { Text("Zamknij") } },
     )
 }
 
 private val strefa get() = ZoneId.systemDefault()
 private fun Long.data() = LocalDateTime.ofInstant(Instant.ofEpochMilli(this), strefa)
-private fun LocalDateTime.ms() = atZone(strefa).toInstant().toEpochMilli()
-
-/** Domyślnie Wigilia: wpisywanie do 16:00, koniec o 19:45. */
-private fun domyslne(teraz: Long): Pair<Long, Long> {
-    val t = teraz.data()
-    val wigilia = LocalDate.of(t.year, 12, 24)
-    val wpisy = wigilia.atTime(16, 0)
-    if (t.isBefore(wpisy)) return wpisy.ms() to wigilia.atTime(19, 45).ms()
-    val za = t.plusHours(1).withMinute(0).withSecond(0).withNano(0).plusHours(1)
-    return za.ms() to za.plusHours(4).ms()
-}
-
-@Composable
-fun OknoGodzin(gra: Gra, zajety: Boolean, teraz: Long, zamknij: () -> Unit, zapisz: (Long, Long) -> Unit) {
-    val d = remember { domyslne(teraz) }
-    var wpisy by remember { mutableStateOf(gra.fillUntil ?: d.first) }
-    var koniec by remember { mutableStateOf(gra.playUntil ?: d.second) }
-    val wpisywanie = gra.phase == "fill"
-    val blad = when {
-        wpisywanie && wpisy <= teraz -> "Koniec wpisywania musi być w przyszłości."
-        wpisywanie && koniec <= wpisy -> "Koniec gry musi być później niż koniec wpisywania."
-        koniec <= teraz -> "Koniec gry musi być w przyszłości."
-        else -> null
-    }
-    AlertDialog(
-        zamknij,
-        title = { Text(if (wpisywanie) "Godziny gry" else "Koniec gry") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (wpisywanie) Termin("Koniec wpisywania", wpisy) { wpisy = it }
-                Termin("Koniec gry", koniec) { koniec = it }
-                if (blad != null) Text(blad, color = Zurawina)
-            }
-        },
-        confirmButton = { TextButton({ zapisz(wpisy, koniec) }, enabled = blad == null && !zajety) { Text("Zapisz") } },
-        dismissButton = { TextButton(zamknij) { Text("Anuluj") } },
-    )
-}
-
-@Composable
-private fun Termin(nazwa: String, ms: Long, zmien: (Long) -> Unit) {
-    val ctx = LocalContext.current
-    val t = ms.data()
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(nazwa, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({
-                DatePickerDialog(ctx, { _, r, m, d -> zmien(t.with(LocalDate.of(r, m + 1, d)).ms()) }, t.year, t.monthValue - 1, t.dayOfMonth).show()
-            }, Modifier.weight(1f), shape = Rog) { Text(t.format(DateTimeFormatter.ofPattern("d.MM.yyyy")), maxLines = 1) }
-            OutlinedButton({
-                TimePickerDialog(ctx, { _, h, m -> zmien(t.with(LocalTime.of(h, m)).ms()) }, t.hour, t.minute, true).show()
-            }, shape = Rog) { Text(t.format(DateTimeFormatter.ofPattern("HH:mm"))) }
-        }
-    }
-}
 
 fun godzina(ms: Long): String {
     val t = ms.data()
