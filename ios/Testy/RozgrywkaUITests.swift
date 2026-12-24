@@ -20,8 +20,16 @@ final class RozgrywkaUITests: XCTestCase {
         return o
     }
 
-    private func czekaj(_ e: XCUIElement, _ plik: StaticString = #filePath, _ linia: UInt = #line) {
-        XCTAssertTrue(e.waitForExistence(timeout: 15), "Brak: \(e)", file: plik, line: linia)
+    private func czekaj(_ e: XCUIElement, _ czas: TimeInterval = 30, _ plik: StaticString = #filePath, _ linia: UInt = #line) {
+        if e.waitForExistence(timeout: czas) { return }
+        zapiszBlad()
+        XCTFail("Brak: \(e)", file: plik, line: linia)
+    }
+
+    /// Zrzut i opis ekranu, żeby po nieudanym teście było widać, co się stało.
+    private func zapiszBlad() {
+        try? zrzut("blad")
+        try? app.debugDescription.write(toFile: "/tmp/zrzuty/blad.txt", atomically: true, encoding: .utf8)
     }
 
     private func zrzut(_ nazwa: String) throws {
@@ -32,7 +40,11 @@ final class RozgrywkaUITests: XCTestCase {
 
     private func czekajNaWartosc(_ e: XCUIElement, _ fragment: String) {
         let warunek = NSPredicate(format: "value CONTAINS %@", fragment)
-        wait(for: [XCTNSPredicateExpectation(predicate: warunek, object: e)], timeout: 15)
+        let wynik = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: warunek, object: e)], timeout: 30)
+        if wynik != .completed {
+            zapiszBlad()
+            XCTFail("Brak wartości \(fragment): \(e)")
+        }
     }
 
     func testCalaGra() throws {
@@ -41,7 +53,7 @@ final class RozgrywkaUITests: XCTestCase {
         app.launch()
 
         let imie = app.textFields["Twoje imię"]
-        czekaj(imie)
+        czekaj(imie, 90) // pierwszy start w zimnym symulatorze bywa bardzo wolny
         try zrzut("1-dolaczanie")
         imie.tap()
         imie.typeText("Marek\n")

@@ -48,6 +48,8 @@ private struct PoleTekstowe: View {
             TextField(etykieta, text: $tekst, prompt: Text(podpowiedz).foregroundColor(.mgla.opacity(0.7)))
                 .autocorrectionDisabled()
                 .submitLabel(.done)
+                .accessibilityLabel(etykieta)
+                .accessibilityIdentifier(etykieta)
                 .padding(14)
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.mgla) }
         }
